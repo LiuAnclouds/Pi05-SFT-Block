@@ -1,0 +1,30 @@
+# Pi-RLT Stage 2 Offline RLT Actor-Critic Configuration (Production E1 tight_10step)
+# Usage: pirlt-train --config configs/stage2_offline.yaml
+
+# ── Paths & Hardware ──────────────────────────────────────────────────────────
+features_file: "./runtime/stage2_data/raw_features_312_steps5.pt"
+out_dir: "./runtime/stage2_out/E1_tight_10step"
+exp_name: "E1_tight_10step"
+gpu: 0
+seed: 1234
+
+# ── Dataset Split & Normalization ─────────────────────────────────────────────
+val_ratio: 0.10                       # Stratified 90/10 episode split (set 0.0 for full-data deploy export)
+norm_mode: "tight_10step"             # Symmetric 99.5th-percentile 10-step normalization (fitted on train split)
+
+# ── Architecture & RLT-AC Optimization (Locked E1 Production Recipe) ──────────
+arch: "rlt_mlp"                       # Native bounded tanh RLTMLPPolicy (keeps step_max ~2.4 deg)
+mask_fail_ai_bc: false                # Keep unmasked BC regularization on full trajectory distribution
+critic_steps: 8000                    # Optimal stopping point before mild 10k overfitting
+critic_warmup_steps: 500
+critic_actor_ratio: 4
+batch_size: 256
+lr: 3.0e-4
+gamma: 0.96                           # Discount factor per 10-step macro transition (0.33s @ 30 Hz)
+tau: 0.005                            # Polyak target critic smoothing rate
+q_weight: 0.10                        # Actor Q-maximization weight
+bc_weight: 5.0                        # Actor behavior-cloning regularization weight
+ref_dropout: 0.5                      # Probability of dropping Stage 1 ref_chunk during actor training
+fixed_std: 0.002                      # Fixed Gaussian policy std in normalized space
+eval_interval: 1000
+clamp_target_q: true                  # Clamp bootstrapped TD target into [0, 1]

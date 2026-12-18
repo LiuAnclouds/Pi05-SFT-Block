@@ -1,0 +1,41 @@
+# Pi-RLT Background Online Stage 2 RL Learner Configuration
+# Watches newly recorded episodes, extracts frozen Stage 1 features, runs calibrated
+# UTD online RLT-AC updates, checks physical safety gates, and hot-reloads the server.
+# Usage: pirlt-online --config configs/online_learner.yaml
+
+# ── Runtime & Endpoints ───────────────────────────────────────────────────────
+gpu: 3
+work_dir: "./runtime/online_stage2"
+server_ws_url: "ws://127.0.0.1:8010"
+episodes_source: "./collected_data"   # Local dir or SSH spec ("user@edge-host:/path/to/collected_data")
+ssh_identity_file: null
+poll_interval_s: 5.0
+
+# ── Model & Replay Paths ──────────────────────────────────────────────────────
+stage1_checkpoint: "./checkpoints/rlt_stage1_global_step_5110"
+norm_stats_path: "./checkpoints/norm_stats.json"
+base_features_path: "./runtime/stage2_data/base_raw_features.pt"
+init_stage2_checkpoint: "./checkpoints/stage2_init.pt"
+config_name: "pi05_piper_shape_sorting"
+
+# ── Online RLT-AC Hyperparameters (Locked 159-Round Production Recipe) ────────
+num_steps: 5                          # Matches Stage 2 online denoising step count (or 10 for s10_E1)
+exec_horizon: 10                      # 10-step macro chunk (0.33s @ 30 Hz)
+stride: 2                             # Frame sampling stride
+batch_size: 256
+lr: 1.5e-4
+gamma: 0.96
+tau: 0.005
+q_weight: 0.10
+bc_weight: 5.0
+ref_dropout: 0.5
+fixed_std: 0.002
+utd_ratio: 1.5                        # Critic gradient updates per newly ingested transition
+min_critic_steps: 160
+max_critic_steps: 640
+recent_frac_start: 0.15               # Linear curriculum ramp for online-pool batch fraction
+recent_frac_end: 0.50
+
+# ── Physical Safety Gate (Blocks Hot-Reload if Violated) ──────────────────────
+gate_max_step_deg: 4.5                # Max single-step joint jump bound (deg)
+gate_max_shift_deg: 3.0               # Max round-to-round mean joint shift bound (deg)

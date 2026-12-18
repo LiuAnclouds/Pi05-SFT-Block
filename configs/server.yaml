@@ -1,26 +1,28 @@
-# Default multi-GPU inference server configuration (override via --config or PIPER_RLT_* env vars)
+# Pi-RLT Multi-GPU Inference Server Configuration
+# Serves frozen Stage 1 VLA (10 steps / 50h on [s]/[v]) and Stage 2 RL (5 or 10 steps / 10h on [b]/[n]).
+# Usage: piper-serve --config configs/server.yaml
 
-# Network & Compute --------------------------------------------------------------------
-host: "127.0.0.1"                    # (str) WebSocket bind host address
-port: 8010                           # (int) WebSocket bind TCP port
-devices: "auto"                      # (str) GPU list (e.g. "0,1,2") or "auto"
-min_free_gb: 14.0                    # (float) minimum free VRAM (GiB) per GPU when devices="auto"
-compile_mode: "reduce-overhead"      # (str) torch.compile mode: none | default | hybrid | reduce-overhead
+# ── Network & GPU Allocation ──────────────────────────────────────────────────
+host: "127.0.0.1"
+port: 8010
+devices: "auto"                       # Comma-separated GPU IDs (e.g. "0,1,2") or "auto"
+min_free_gb: 14.0
 
-# Checkpoints & Policy -----------------------------------------------------------------
-stage1_checkpoint: "./checkpoints/stage1_actor"           # (str) Pi0.5 base/DAgger/Stage-1 actor directory
-norm_stats_path: "./checkpoints/norm_stats.json"          # (str) OpenPI norm_stats.json path
-stage2_checkpoint: null                                   # (str|null) Stage 2 RLT .pt checkpoint (null for pure VLA / DAgger)
-config_name: "pi05_piper_shape_sorting"                   # (str) OpenPI model configuration identifier
-default_prompt: "Pick up the block and insert it into the hole of the matching shape."  # (str) fallback language prompt
-allow_stage1_mismatch: false                              # (bool) allow Stage 2 ckpt trained on a different Stage 1 path
+# ── Checkpoints ───────────────────────────────────────────────────────────────
+stage1_checkpoint: "./checkpoints/rlt_stage1_global_step_5110"
+norm_stats_path: "./checkpoints/norm_stats.json"
+stage2_checkpoint: "./checkpoints/rlt_stage2_online_ep312_5s10h.pt"
+config_name: "pi05_piper_shape_sorting"
+default_prompt: "Pick up the block and insert it into the hole of the matching shape."
 
-# Inference Horizons & Denoising -------------------------------------------------------
-stage1_num_steps: 10                 # (int) flow-matching denoising steps for pure Stage 1 VLA / DAgger (locked: 10)
-stage2_num_steps: 5                  # (int) flow-matching denoising steps when Stage 2 RL is active (locked: 5 or 10)
-exec_horizon: 10                     # (int) action chunk length for Stage 2 RL (locked: 10)
+# ── Locked Inference Schedule ─────────────────────────────────────────────────
+stage1_num_steps: 10                  # Pure VLA denoising steps ([s]/[v], rlt_switch=False)
+stage2_num_steps: 5                   # Stage 2 RL denoising steps ([b]/[n], rlt_switch=True; set 10 for s10_E1)
+exec_horizon: 10                      # Stage 2 RL action steps per inference cycle
+compile_mode: "reduce-overhead"       # CUDA Graph mode (~134 ms 5-step, ~152 ms 10-step on RTX 3090)
+allow_stage1_mismatch: false
 
-# Runtime Directories ------------------------------------------------------------------
-save_dir: "./runtime/stage2_data"           # (str) optional server-side replay snapshot directory
-log_dir: "./runtime/logs"                   # (str) server logs and readiness metadata directory
-compile_cache_dir: "./runtime/compile_cache" # (str) TorchInductor FX graph cache directory
+# ── Runtime Directories ───────────────────────────────────────────────────────
+save_dir: "./runtime/stage2_data"
+log_dir: "./runtime/logs"
+compile_cache_dir: "./runtime/torch_compile_cache"

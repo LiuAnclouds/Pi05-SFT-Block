@@ -1,0 +1,119 @@
+# Pi-RLT Stage 1 RLT Token Transformer SFT Configuration (Hydra / RLinf)
+# Trains only the 746.8M RLTTokenTransformer (rlt_alpha=0.0, frozen Pi0.5 VLA)
+# on the 60-demo base shape-sorting dataset to produce the frozen Stage 1 actor.
+
+defaults:
+  - model/pi0_5@actor.model
+  - hybrid_engines/openpi_fsdp@actor.fsdp_config
+  - override hydra/job_logging: stdout
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+    - file://${oc.env:EMBODIED_PATH}/config/
+
+cluster:
+  num_nodes: 1
+  component_placement:
+    actor: 0
+
+runner:
+  task_type: sft
+  logger:
+    log_path: "./runtime/stage1_results"
+    project_name: "rlinf-rlt"
+    experiment_name: "piper_shape_sorting_rlt_stage1"
+    logger_backends: ["tensorboard"]
+  max_epochs: -1
+  max_steps: 5110                      # Production A100 checkpoint: global_step_5110
+  val_check_interval: -1
+  save_interval: 1000
+
+data:
+  train_data_paths: "local/piper_shape_sorting_combined_openpi_v21"
+  num_workers: 4
+
+actor:
+  group_name: "ActorGroup"
+  training_backend: "fsdp"
+  micro_batch_size: 16
+  global_batch_size: 128               # Production A100 effective batch size
+  seed: 42
+
+  model:
+    precision: bf16
+    model_type: "openpi"
+    is_lora: False
+    model_path: "${oc.env:PIPER_RLT_BASE_CKPT,./checkpoints/base_pi05_29999}"
+    num_action_chunks: 10
+    action_dim: 7
+    add_value_head: False
+    num_steps: 5
+    prefix:
+      pool: rlt_token
+      image_only: False
+    openpi_data:
+      repo_id: "local/piper_shape_sorting_combined_openpi_v21"
+      norm_stats_path: "${oc.env:PIPER_RLT_NORM_STATS,./checkpoints/norm_stats.json}"
+
+    openpi:
+      embed_dtype: bf16
+      task: sft
+      config_name: "pi05_piper_shape_sorting"
+      num_images_in_input: 2
+      train_expert_only: False
+      noise_method: "flow_noise"
+      noise_params: [0.16, 0.12, 200]
+      joint_logprob: True
+      detach_critic_input: True
+      action_horizon: 50
+      action_chunk: ${actor.model.num_action_chunks}
+      action_env_dim: ${actor.model.action_dim}
+      num_steps: ${actor.model.num_steps}
+      model_action_dim: 32
+      paligemma_variant: "gemma_2b"
+      action_expert_variant: "gemma_300m"
+      max_token_len: 200
+      discrete_state_input: True
+
+      # Freeze fine-tuned Pi0.5 VLA (rlt_alpha=0.0) and train RLTTokenTransformer only
+      use_rlt: True
+      rlt_alpha: 0.0
+      rlt_input_dim: 2048
+      rlt_embed_dim: 2048
+      rlt_prefix_seq_len: 1024
+      rlt_num_layers: 2
+      rlt_num_heads: 8
+      rlt_mlp_ratio: 4.0
+      rlt_use_mask: True
+
+  optim:
+    lr: 1e-4
+    adam_beta1: 0.9
+    adam_beta2: 0.95
+    adam_eps: 1.0e-08
+    weight_decay: 1.0e-4
+    clip_grad: 1.0
+    total_training_steps: ${runner.max_steps}
+    lr_warmup_steps: 200
+    lr_scheduler: "cosine"
+    num_cycles: 0.5
+    min_lr: 1e-5
+
+  fsdp_config:
+    strategy: "fsdp"
+    sharding_strategy: "full_shard"
+    use_orig_params: True
+    gradient_checkpointing: False
+    wrappers:
+      rlt_features:
+        module_names: [rlt_module]
+        wrap_mode: subtree
+    mixed_precision_rules:
+      rlt_features: fp32
+    mixed_precision:
+      param_dtype: bf16
+      reduce_dtype: fp32
+      buffer_dtype: fp32
