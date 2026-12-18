@@ -29,8 +29,8 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from piper_rlt.client.motion import FPS
-from piper_rlt.client.types import EpisodeFrame
+from piper_deploy.client.motion import FPS
+from piper_deploy.client.types import EpisodeFrame
 
 DEFAULT_VIDEO_ENCODING: dict[str, Any] = {
     "codec": "h264",

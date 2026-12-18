@@ -5,7 +5,7 @@ import queue
 import sys
 from typing import Any
 
-from piper_rlt.common.logging_utils import style, use_ansi_color
+from piper_deploy.common.logging_utils import style, use_ansi_color
 
 VALID_KEYS: frozenset[str] = frozenset(
     {"s", "enter", "v", "a", "t", "space", "p", "b", "n", "c", "f", "x", "r", "q"}

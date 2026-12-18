@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from piper_rlt.common.normalizer import ActionNormalizer
+from piper_deploy.common.normalizer import ActionNormalizer
 
 
 def validate_stage2_metadata(
@@ -144,7 +144,7 @@ def load_stage2_checkpoint(
         ValueError: If metadata fails validation.
     """
     import torch
-    from piper_rlt.models.stage2 import build_stage2_policy
+    from piper_deploy.models.stage2 import build_stage2_policy
 
     path = Path(ckpt_path)
     if not path.is_file():

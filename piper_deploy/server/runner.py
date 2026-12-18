@@ -8,9 +8,9 @@ from typing import Any
 import cv2
 import numpy as np
 
-from piper_rlt.common.normalizer import ActionNormalizer
-from piper_rlt.models.stage1 import load_stage1_vla
-from piper_rlt.models.stage2_checkpoint import load_stage2_checkpoint
+from piper_deploy.common.normalizer import ActionNormalizer
+from piper_deploy.models.stage1 import load_stage1_vla
+from piper_deploy.models.stage2_checkpoint import load_stage2_checkpoint
 
 
 def _decode_image_rgb(data: Any) -> np.ndarray:

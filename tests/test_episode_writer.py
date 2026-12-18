@@ -6,8 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from piper_rlt.client.types import EpisodeFrame
-from piper_rlt.client.writer import AsyncEpisodeWriter
+from piper_deploy.client.types import EpisodeFrame
+from piper_deploy.client.writer import AsyncEpisodeWriter
 
 
 def _dummy_frame(idx: int) -> EpisodeFrame:

@@ -9,9 +9,9 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from piper_rlt.client.collector import RolloutCollector
-from piper_rlt.client.keys import format_inline_keybar
-from piper_rlt.client.writer import AsyncEpisodeWriter
+from piper_deploy.client.collector import RolloutCollector
+from piper_deploy.client.keys import format_inline_keybar
+from piper_deploy.client.writer import AsyncEpisodeWriter
 
 
 class _FakeHardware:
@@ -201,8 +201,8 @@ def test_stage1_executes_50_steps_and_stage2_executes_10_steps(tmp_path: Path) -
 
 def test_client_cli_presets_and_explicit_overrides() -> None:
     """CLI --preset selects rollout denoise/exec combos and explicit flags override presets."""
-    from piper_rlt.client.cli import apply_cli_overrides, build_parser
-    from piper_rlt.config import ClientConfig
+    from piper_deploy.client.cli import apply_cli_overrides, build_parser
+    from piper_deploy.config import ClientConfig
 
     parser = build_parser()
     cfg = apply_cli_overrides(ClientConfig(), parser.parse_args(["--config", "x.json", "--preset", "vla-5s-10h"]))

@@ -7,19 +7,19 @@ import logging
 
 import cv2
 
-from piper_rlt import __version__
-from piper_rlt.common.logging_utils import setup_logging
-from piper_rlt.config import ServerConfig
-from piper_rlt.server.service import MultiGPUPolicyService
+from piper_deploy import __version__
+from piper_deploy.common.logging_utils import setup_logging
+from piper_deploy.config import ServerConfig
+from piper_deploy.server.service import MultiGPUPolicyService
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Create the CLI argument parser for ``piper-rlt-server``.
+    """Create the CLI argument parser for ``piper-serve``.
 
     Returns:
         Configured :class:`argparse.ArgumentParser`.
     """
-    parser = argparse.ArgumentParser(description="Multi-GPU Pi-RLT Stage 1/2 WebSocket inference server.")
+    parser = argparse.ArgumentParser(description="Multi-GPU Pi0.5 WebSocket inference server (Base / Pi-RLT / DAgger).")
     parser.add_argument("--config", type=str, default=None, help="Path to server YAML/JSON config file.")
     parser.add_argument("--checkpoint", type=str, default=None, help="Stage 1 actor checkpoint path.")
     parser.add_argument("--norm-stats", type=str, default=None, help="OpenPI norm_stats.json path.")

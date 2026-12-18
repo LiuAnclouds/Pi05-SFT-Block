@@ -1,10 +1,10 @@
-"""Unit tests for piper_rlt.transport.codec wire compatibility with openpi_client.msgpack_numpy."""
+"""Unit tests for piper_deploy.transport.codec wire compatibility with openpi_client.msgpack_numpy."""
 from __future__ import annotations
 
 import msgpack
 import numpy as np
 
-from piper_rlt.transport.codec import pack_msgpack, unpack_msgpack
+from piper_deploy.transport.codec import pack_msgpack, unpack_msgpack
 
 
 def test_pack_unpack_roundtrip_with_arrays_scalars_and_bytes() -> None:

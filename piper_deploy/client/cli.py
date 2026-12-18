@@ -5,14 +5,14 @@ import argparse
 import importlib
 import logging
 
-from piper_rlt import __version__
-from piper_rlt.client.collector import RolloutCollector
-from piper_rlt.client.hardware import PiperRobotHardware
-from piper_rlt.client.web_ui import RLTWebServer, WebStateBridge, local_address
-from piper_rlt.client.writer import AsyncEpisodeWriter
-from piper_rlt.common.logging_utils import log_ok, setup_logging
-from piper_rlt.config import ClientConfig
-from piper_rlt.transport.ws_client import RLTWSClient
+from piper_deploy import __version__
+from piper_deploy.client.collector import RolloutCollector
+from piper_deploy.client.hardware import PiperRobotHardware
+from piper_deploy.client.web_ui import RLTWebServer, WebStateBridge, local_address
+from piper_deploy.client.writer import AsyncEpisodeWriter
+from piper_deploy.common.logging_utils import log_ok, setup_logging
+from piper_deploy.config import ClientConfig
+from piper_deploy.transport.ws_client import PiperWSClient
 
 # Explicit rollout parameter presets for quick controlled A/B switching without editing JSON.
 ROLLOUT_PRESETS: dict[str, dict[str, int | None]] = {
@@ -51,12 +51,12 @@ def _load_symbol(spec: str):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Create the CLI argument parser for ``piper-rlt-client``.
+    """Create the CLI argument parser for ``piper-client``.
 
     Returns:
         Configured :class:`argparse.ArgumentParser`.
     """
-    p = argparse.ArgumentParser(description="AgileX Piper Pi-RLT real-robot rollout & teleoperation client.")
+    p = argparse.ArgumentParser(description="AgileX Piper real-robot rollout and teleoperation client.")
     p.add_argument("--config", type=str, required=True, help="Path to client JSON/YAML configuration file.")
     p.add_argument("--server-url", type=str, default=None, help="Override inference server WebSocket URL.")
     p.add_argument("--output-dir", type=str, default=None, help="Override recorded episodes directory.")
@@ -115,7 +115,7 @@ def main(argv: list[str] | None = None) -> None:
     arm_cls = _load_symbol(args.arm_driver)
     camera_cls = _load_symbol(args.camera_driver)
 
-    client = RLTWSClient(cfg.server_url, recv_timeout=cfg.recv_timeout_s)
+    client = PiperWSClient(cfg.server_url, recv_timeout=cfg.recv_timeout_s)
     meta = client.metadata
     log_ok(
         "Server connected | %s | workers=%s | server_defaults=s1:%s/s2:%s | stage2=%s",

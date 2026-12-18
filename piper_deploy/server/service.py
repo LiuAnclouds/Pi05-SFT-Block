@@ -20,10 +20,10 @@ import uuid
 import cv2
 import numpy as np
 
-from piper_rlt.common.logging_utils import log_ok, style, use_ansi_color
-from piper_rlt.config import ServerConfig
-from piper_rlt.server.runner import CompiledStage1Runner
-from piper_rlt.transport.codec import pack_msgpack, unpack_msgpack
+from piper_deploy.common.logging_utils import log_ok, style, use_ansi_color
+from piper_deploy.config import ServerConfig
+from piper_deploy.server.runner import CompiledStage1Runner
+from piper_deploy.transport.codec import pack_msgpack, unpack_msgpack
 
 
 def _extract_latest_obs_payload(req: dict[str, Any]) -> tuple[Any, Any]:

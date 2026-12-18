@@ -137,5 +137,5 @@ def setup_logging(
 
 
 def log_ok(msg: str, *args: Any, logger: logging.Logger | None = None) -> None:
-    target = logger or logging.getLogger("piper_rlt")
+    target = logger or logging.getLogger("piper_deploy")
     target.log(OK_LEVEL, msg, *args)

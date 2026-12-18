@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pi05-sft-block"
 version = "1.0.0"
-description = "Real-world Pi0.5 post-training (Pi-RLT & HG-DAgger) and multi-GPU deployment for AgileX Piper shape sorting."
+description = "Shared multi-GPU Pi0.5 inference & AgileX Piper deployment runtime for Base VLA, Pi-RLT, and HG-DAgger."
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
@@ -33,15 +33,15 @@ dev = [
 ]
 
 [project.scripts]
-piper-rlt-server = "piper_rlt.server.cli:main"
-piper-rlt-client = "piper_rlt.client.cli:main"
-piper-rlt-reload = "piper_rlt.server.reload_cli:main"
+piper-serve = "piper_deploy.server.cli:main"
+piper-client = "piper_deploy.client.cli:main"
+piper-reload = "piper_deploy.server.reload_cli:main"
 
 [tool.setuptools.packages.find]
-include = ["piper_rlt*"]
+include = ["piper_deploy*"]
 
 [tool.setuptools.package-data]
-"piper_rlt.client" = ["web/templates/*.html", "web/static/*"]
+"piper_deploy.client" = ["web/templates/*.html", "web/static/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

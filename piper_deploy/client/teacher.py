@@ -21,15 +21,15 @@ from typing import Any, Callable
 
 import numpy as np
 
-from piper_rlt.client.motion import (
+from piper_deploy.client.motion import (
     FOLLOW_CONTROL_HZ,
     MAX_SAFE_ALIGN_DEG_S,
     deg_mm_to_rad_m,
     rad_m_to_deg_mm,
     run_cosine_ramp,
 )
-from piper_rlt.client.types import RobotSnapshot
-from piper_rlt.common.logging_utils import log_ok
+from piper_deploy.client.types import RobotSnapshot
+from piper_deploy.common.logging_utils import log_ok
 
 
 def check_takeover_gap(

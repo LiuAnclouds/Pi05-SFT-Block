@@ -19,12 +19,12 @@ import uuid
 
 import numpy as np
 
-from piper_rlt.client.hardware import RobotHardwareProtocol
-from piper_rlt.client.keys import KeyReader, print_inline_keybar
-from piper_rlt.client.motion import FPS
-from piper_rlt.client.types import EpisodeFrame, EpisodeOutcome, SafetyAbortError
-from piper_rlt.client.writer import AsyncEpisodeWriter, StreamingEpisode
-from piper_rlt.common.logging_utils import log_ok, use_ansi_color
+from piper_deploy.client.hardware import RobotHardwareProtocol
+from piper_deploy.client.keys import KeyReader, print_inline_keybar
+from piper_deploy.client.motion import FPS
+from piper_deploy.client.types import EpisodeFrame, EpisodeOutcome, SafetyAbortError
+from piper_deploy.client.writer import AsyncEpisodeWriter, StreamingEpisode
+from piper_deploy.common.logging_utils import log_ok, use_ansi_color
 
 
 @dataclass

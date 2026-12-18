@@ -7,7 +7,7 @@ import time
 import numpy as np
 import pytest
 
-from piper_rlt.client.teacher import TeacherArmController, check_takeover_gap
+from piper_deploy.client.teacher import TeacherArmController, check_takeover_gap
 
 
 class _MockSDK:

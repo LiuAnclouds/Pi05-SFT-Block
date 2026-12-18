@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import pytest
 
-from piper_rlt.models.stage2_checkpoint import validate_stage2_metadata
-from piper_rlt.server.cli import build_parser as build_server_parser
-from piper_rlt.server.runner import select_denoise_steps
+from piper_deploy.models.stage2_checkpoint import validate_stage2_metadata
+from piper_deploy.server.cli import build_parser as build_server_parser
+from piper_deploy.server.runner import select_denoise_steps
 
 
 def test_hotswitch_routing_rules() -> None:

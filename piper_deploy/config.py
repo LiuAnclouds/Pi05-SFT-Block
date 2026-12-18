@@ -74,18 +74,26 @@ def load_mapping_file(path: str | Path) -> dict[str, Any]:
     return data
 
 
-def _env_str(name: str, default: str) -> str:
+def _env_str(name: str, default: str, *, legacy: str | None = None) -> str:
     """Return an environment variable value or a fallback default string."""
-    val = os.environ.get(name)
-    return val if val is not None and val.strip() != "" else default
+    for key in (name, legacy):
+        if not key:
+            continue
+        val = os.environ.get(key)
+        if val is not None and val.strip() != "":
+            return val
+    return default
 
 
-def _env_opt_str(name: str, default: str | None) -> str | None:
+def _env_opt_str(name: str, default: str | None, *, legacy: str | None = None) -> str | None:
     """Return an optional environment variable value or a fallback default."""
-    val = os.environ.get(name)
-    if val is None or val.strip() == "":
-        return default
-    return val
+    for key in (name, legacy):
+        if not key:
+            continue
+        val = os.environ.get(key)
+        if val is not None and val.strip() != "":
+            return val
+    return default
 
 
 def _load_dataclass_config(
@@ -147,11 +155,11 @@ class ServerConfig:
 
     host: str = "127.0.0.1"
     port: int = 8010
-    devices: str = field(default_factory=lambda: _env_str("PIPER_RLT_DEVICES", "auto"))
+    devices: str = field(default_factory=lambda: _env_str("PIPER_DEVICES", "auto", legacy="PIPER_RLT_DEVICES"))
     min_free_gb: float = 14.0
-    stage1_checkpoint: str = field(default_factory=lambda: _env_str("PIPER_RLT_STAGE1_CKPT", ""))
-    norm_stats_path: str = field(default_factory=lambda: _env_str("PIPER_RLT_NORM_STATS", ""))
-    stage2_checkpoint: str | None = field(default_factory=lambda: _env_opt_str("PIPER_RLT_STAGE2_CKPT", None))
+    stage1_checkpoint: str = field(default_factory=lambda: _env_str("PIPER_MODEL_CKPT", "", legacy="PIPER_MODEL_CKPT"))
+    norm_stats_path: str = field(default_factory=lambda: _env_str("PIPER_NORM_STATS", "", legacy="PIPER_NORM_STATS"))
+    stage2_checkpoint: str | None = field(default_factory=lambda: _env_opt_str("PIPER_STAGE2_CKPT", None, legacy="PIPER_RLT_STAGE2_CKPT"))
     config_name: str = "pi05_piper_shape_sorting"
     default_prompt: str = DEFAULT_PROMPT
     exec_horizon: int = 10
@@ -195,9 +203,9 @@ class ServerConfig:
             ValueError: If required paths are missing or step counts are out of range.
         """
         if not self.stage1_checkpoint:
-            raise ValueError("stage1_checkpoint must be set via config, CLI, or PIPER_RLT_STAGE1_CKPT.")
+            raise ValueError("stage1_checkpoint must be set via config, CLI, or PIPER_MODEL_CKPT.")
         if not self.norm_stats_path:
-            raise ValueError("norm_stats_path must be set via config, CLI, or PIPER_RLT_NORM_STATS.")
+            raise ValueError("norm_stats_path must be set via config, CLI, or PIPER_NORM_STATS.")
         if not (1 <= self.stage1_num_steps <= 50):
             raise ValueError(f"stage1_num_steps must be in [1, 50], got {self.stage1_num_steps}")
         if not (1 <= self.stage2_num_steps <= 50):
@@ -240,7 +248,7 @@ class ClientConfig:
         web_ui: Web dashboard settings (``enabled``, ``host``, ``port``).
     """
 
-    server_url: str = field(default_factory=lambda: _env_str("PIPER_RLT_SERVER_URL", "ws://127.0.0.1:8001"))
+    server_url: str = field(default_factory=lambda: _env_str("PIPER_SERVER_URL", "ws://127.0.0.1:8001"))
     recv_timeout_s: float = 5.0
     output_dir: str = "./collected_data"
     prompt: str = DEFAULT_PROMPT
@@ -300,181 +308,6 @@ class ClientConfig:
         for section in ("camera", "video_encoding", "safety", "teleop", "web_ui"):
             merged = {**getattr(defaults, section), **getattr(cfg, section)}
             setattr(cfg, section, merged)
-        return cfg
-
-    def to_dict(self) -> dict[str, Any]:
-        """Serialize configuration fields into a plain dictionary.
-
-        Returns:
-            Dictionary copy of all configuration attributes.
-        """
-        return asdict(self)
-
-
-@dataclass
-class Stage2TrainConfig:
-    """Hyperparameters for offline Stage 2 RLT Actor-Critic training.
-
-    Attributes:
-        features_file: Path to lossless raw-unit feature bundle (``stage2_raw_deg_mm_v2``).
-        out_dir: Output directory for checkpoints, TensorBoard logs, and JSON summary.
-        exp_name: Experiment identifier stored inside checkpoint metadata.
-        gpu: Physical GPU index (or ``-1`` for CPU).
-        seed: Random seed for stratified episode splitting and training.
-        val_ratio: Fraction of episodes held out for validation (``0.0`` trains on all data).
-        norm_mode: Action normalization mode (``"tight_10step"`` or ``"legacy_50step"``).
-        arch: Stage 2 actor-critic architecture (``"rlt_mlp"`` or ``"residual_ln"``).
-        mask_fail_ai_bc: If ``True``, mask non-intervention AI frames in failed episodes from BC loss.
-        critic_steps: Total critic gradient updates.
-        critic_warmup_steps: Critic-only warmup steps before enabling actor updates.
-        critic_actor_ratio: Number of critic steps per actor update.
-        batch_size: Minibatch size per gradient step.
-        lr: AdamW learning rate for actor and critic.
-        gamma: Discount factor over 10-step macro transitions.
-        tau: Polyak target-critic update rate.
-        q_weight: Actor Q-maximization loss coefficient.
-        bc_weight: Actor behavior cloning regularization coefficient.
-        ref_dropout: Probability of dropping ``ref_chunk`` during actor forward pass.
-        fixed_std: Fixed Gaussian action standard deviation in normalized space.
-        eval_interval: Critic step interval between validation evaluations.
-        clamp_target_q: Clamp bootstrapped TD targets into ``[0, 1]``.
-    """
-
-    features_file: str = ""
-    out_dir: str = "./runtime/stage2_out"
-    exp_name: str = "stage2_rlt"
-    gpu: int = 0
-    seed: int = 1234
-    val_ratio: float = 0.10
-    norm_mode: str = "tight_10step"
-    arch: str = "rlt_mlp"
-    mask_fail_ai_bc: bool = False
-    critic_steps: int = 8000
-    critic_warmup_steps: int = 500
-    critic_actor_ratio: int = 4
-    batch_size: int = 256
-    lr: float = 3e-4
-    gamma: float = 0.96
-    tau: float = 0.005
-    q_weight: float = 0.10
-    bc_weight: float = 5.0
-    ref_dropout: float = 0.5
-    fixed_std: float = 0.002
-    eval_interval: int = 1000
-    clamp_target_q: bool = True
-
-    @classmethod
-    def from_file(cls, path: str | Path) -> "Stage2TrainConfig":
-        """Load a ``Stage2TrainConfig`` from a YAML or JSON file.
-
-        Args:
-            path: Configuration file path.
-
-        Returns:
-            Populated ``Stage2TrainConfig`` instance.
-        """
-        cfg, _ = _load_dataclass_config(cls, path, path_fields=("features_file", "out_dir"))
-        return cfg
-
-    def to_dict(self) -> dict[str, Any]:
-        """Serialize configuration fields into a plain dictionary.
-
-        Returns:
-            Dictionary copy of all configuration attributes.
-        """
-        return asdict(self)
-
-
-@dataclass
-class OnlineLearnerConfig:
-    """Configuration for the background single-GPU online Stage 2 RL learner.
-
-    Attributes:
-        gpu: Physical GPU index dedicated to online extraction and updates.
-        work_dir: Persistent state directory for checkpoints, extracted episodes, and JSON logs.
-        server_ws_url: WebSocket URL of the live inference server for atomic ``reload_stage2`` pushes.
-        episodes_source: Local path or SSH spec (``user@host:/remote/collected_data``).
-        ssh_identity_file: Optional private key path when ``episodes_source`` uses SSH.
-        poll_interval_s: Polling period in seconds to detect newly completed episodes.
-        stage1_checkpoint: Path to frozen Stage 1 checkpoint used to extract ``z_rl`` and ``ref_chunk``.
-        norm_stats_path: Path to OpenPI ``norm_stats.json``.
-        base_features_path: Path to initial offline raw-unit feature bundle.
-        init_stage2_checkpoint: Initial Stage 2 checkpoint loaded on first startup.
-        config_name: OpenPI model config identifier.
-        num_steps: Denoising steps matching the Stage 2 policy (default ``5``).
-        exec_horizon: Macro-step action chunk length.
-        stride: Frame stride when sampling observations from recorded episodes.
-        batch_size: Minibatch size for online RL gradient updates.
-        lr: Fine-tuning learning rate for online critic/actor updates.
-        gamma: Macro-step discount factor.
-        tau: Target critic Polyak rate.
-        q_weight: Actor Q-loss weight.
-        bc_weight: Actor BC-loss weight.
-        ref_dropout: Reference chunk dropout probability.
-        fixed_std: Fixed Gaussian action standard deviation.
-        utd_ratio: Critic updates per newly ingested transition.
-        min_critic_steps: Minimum critic updates per online round.
-        max_critic_steps: Maximum critic updates per online round.
-        recent_frac_start: Initial replay sampling ratio drawn from newly collected episodes.
-        recent_frac_end: Final replay sampling ratio after curriculum ramp.
-        gate_max_step_deg: Safety gate upper bound on predicted per-step joint jump (degrees).
-        gate_max_shift_deg: Safety gate upper bound on policy shift from previous round (degrees).
-    """
-
-    gpu: int = 3
-    work_dir: str = "./runtime/online_stage2"
-    server_ws_url: str = "ws://127.0.0.1:8010"
-    episodes_source: str = "./collected_data"
-    ssh_identity_file: str | None = None
-    poll_interval_s: float = 5.0
-    stage1_checkpoint: str = field(default_factory=lambda: _env_str("PIPER_RLT_STAGE1_CKPT", ""))
-    norm_stats_path: str = field(default_factory=lambda: _env_str("PIPER_RLT_NORM_STATS", ""))
-    base_features_path: str = ""
-    init_stage2_checkpoint: str = ""
-    config_name: str = "pi05_piper_shape_sorting"
-    num_steps: int = 5
-    exec_horizon: int = 10
-    stride: int = 2
-    batch_size: int = 256
-    lr: float = 1.5e-4
-    gamma: float = 0.96
-    tau: float = 0.005
-    q_weight: float = 0.10
-    bc_weight: float = 5.0
-    ref_dropout: float = 0.5
-    fixed_std: float = 0.002
-    utd_ratio: float = 1.5
-    min_critic_steps: int = 160
-    max_critic_steps: int = 640
-    recent_frac_start: float = 0.15
-    recent_frac_end: float = 0.50
-    gate_max_step_deg: float = 4.5
-    gate_max_shift_deg: float = 3.0
-
-    @classmethod
-    def from_file(cls, path: str | Path) -> "OnlineLearnerConfig":
-        """Load an ``OnlineLearnerConfig`` from a YAML or JSON file.
-
-        Args:
-            path: Configuration file path.
-
-        Returns:
-            Populated ``OnlineLearnerConfig`` instance.
-        """
-        cfg, base = _load_dataclass_config(
-            cls,
-            path,
-            path_fields=(
-                "work_dir",
-                "stage1_checkpoint",
-                "norm_stats_path",
-                "base_features_path",
-                "init_stage2_checkpoint",
-                "ssh_identity_file",
-            ),
-        )
-        if ":" not in cfg.episodes_source or Path(cfg.episodes_source).drive:
-            cfg.episodes_source = str(resolve_path(cfg.episodes_source, base_dir=base))
         return cfg
 
     def to_dict(self) -> dict[str, Any]:

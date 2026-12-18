@@ -15,11 +15,11 @@ from typing import Any, Protocol
 import cv2
 import numpy as np
 
-from piper_rlt.client.motion import deg_mm_to_rad_m, rad_m_to_deg_mm, run_cosine_ramp
-from piper_rlt.client.teacher import DirectTeleopFollower, TeacherArmController
-from piper_rlt.client.types import RobotSnapshot, SafetyAbortError
-from piper_rlt.common.images import resize_max_side
-from piper_rlt.common.logging_utils import log_ok
+from piper_deploy.client.motion import deg_mm_to_rad_m, rad_m_to_deg_mm, run_cosine_ramp
+from piper_deploy.client.teacher import DirectTeleopFollower, TeacherArmController
+from piper_deploy.client.types import RobotSnapshot, SafetyAbortError
+from piper_deploy.common.images import resize_max_side
+from piper_deploy.common.logging_utils import log_ok
 
 
 def _encode_policy_jpeg(image_bgr: np.ndarray, max_side: int, quality: int) -> bytes:

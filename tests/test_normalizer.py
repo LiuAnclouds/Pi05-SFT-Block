@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from piper_rlt.common.normalizer import ActionNormalizer
+from piper_deploy.common.normalizer import ActionNormalizer
 
 
 def _write_fake_norm_stats(path: Path) -> Path:

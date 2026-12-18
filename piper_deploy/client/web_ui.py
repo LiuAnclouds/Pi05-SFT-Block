@@ -10,9 +10,9 @@ import threading
 import time
 from typing import Any
 
-from piper_rlt.client.keys import VALID_KEYS
-from piper_rlt.client.motion import FPS
-from piper_rlt.common.logging_utils import RingLogHandler
+from piper_deploy.client.keys import VALID_KEYS
+from piper_deploy.client.motion import FPS
+from piper_deploy.common.logging_utils import RingLogHandler
 
 
 def local_address(host: str) -> str:

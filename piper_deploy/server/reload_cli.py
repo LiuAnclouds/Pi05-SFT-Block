@@ -6,16 +6,16 @@ import logging
 import os
 import sys
 
-from piper_rlt import __version__
-from piper_rlt.common.logging_utils import log_ok, setup_logging
-from piper_rlt.transport.ws_client import RLTWSClient
+from piper_deploy import __version__
+from piper_deploy.common.logging_utils import log_ok, setup_logging
+from piper_deploy.transport.ws_client import PiperWSClient
 
-logger = logging.getLogger("piper_rlt.reload")
+logger = logging.getLogger("piper_deploy.reload")
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="piper-rlt-reload",
+        prog="piper-reload",
         description="Atomically hot-reload Stage 2 RL weights across a live multi-GPU inference server.",
     )
     parser.add_argument(
@@ -26,7 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--url",
         default=None,
-        help="Inference server WebSocket URL (overrides PIPER_RLT_SERVER_URL; default ws://127.0.0.1:8010).",
+        help="Inference server WebSocket URL (overrides PIPER_SERVER_URL; default ws://127.0.0.1:8010).",
     )
     parser.add_argument(
         "--timeout",
@@ -51,15 +51,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
-    ws_url = args.url or os.environ.get("PIPER_RLT_SERVER_URL") or "ws://127.0.0.1:8010"
+    ws_url = args.url or os.environ.get("PIPER_SERVER_URL") or "ws://127.0.0.1:8010"
     if not str(args.checkpoint).strip():
         logger.error("Empty checkpoint path provided. Pass --checkpoint <path/to/stage2.pt>.")
         return 2
 
     logger.info("Connecting to inference server at %s", ws_url)
-    client: RLTWSClient | None = None
+    client: PiperWSClient | None = None
     try:
-        client = RLTWSClient(ws_url, recv_timeout=float(args.timeout))
+        client = PiperWSClient(ws_url, recv_timeout=float(args.timeout))
         resp = client.reload_stage2(args.checkpoint)
     except Exception as exc:
         logger.error(

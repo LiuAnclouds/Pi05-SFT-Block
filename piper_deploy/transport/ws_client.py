@@ -10,10 +10,10 @@ from typing import Any
 
 from websockets.sync.client import connect
 
-from piper_rlt.transport.codec import pack_msgpack, unpack_msgpack
+from piper_deploy.transport.codec import pack_msgpack, unpack_msgpack
 
 
-class RLTWSClient:
+class PiperWSClient:
     """Synchronous MessagePack WebSocket client talking to ``MultiGPUPolicyService``.
 
     Closes any socket that times out or errors so late server replies can never
@@ -128,3 +128,5 @@ class RLTWSClient:
         """Close the WebSocket connection cleanly."""
         with self._lock:
             self._drop_socket_locked()
+
+RLTWSClient = PiperWSClient

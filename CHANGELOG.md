@@ -1,13 +1,10 @@
 # Changelog
 
-All notable changes to `Pi05-SFT-Block` are documented in this file.
+All notable changes to **Pi05-SFT-Block** (`main` branch) are documented here.
 
 ## [1.0.0] - 2026-12-18
 
 ### Added
-- Unified multi-branch repository layout separating shared real-world deployment (`main`), Pi-RLT two-stage online RL (`pi-rlt`), and full-parameter HG-DAgger / IWR+SiriuS SFT (`dagger`).
-- Native `piper-rlt-reload` CLI command replacing shell wrapper scripts for atomic multi-GPU Stage 2 weight hot-reloading.
-- Grouped, self-documented YAML configuration templates (`configs/server.yaml`, `configs/client.yaml`) with explicit `stage2_checkpoint: null` support and locked real-robot defaults (`10`-step / `50`-horizon pure VLA, `1.5°/step` clamp).
-- Standardized English leveled colored logging on `stderr` with fixed-width level/module columns, `NO_COLOR` and non-TTY detection, and noisy third-party logger suppression.
-- Bilingual product documentation (`README.md`, `README_CN.md`) with dual-theme SVG logos, 300 DPI quantitative overview chart, real-robot three-view showcase previews, and Hugging Face checkpoint/dataset registry.
-- CPU unit test suite covering layered import-DAG enforcement, host-path hygiene, config precedence with explicit `null`, logging isolation, and CLI validation.
+- Algorithm-neutral shared deployment runtime package `piper_deploy/` (`config`, `common`, `transport`, `models`, `server`, `client`) with native CLI entrypoints (`piper-serve`, `piper-client`, `piper-reload`) serving Base Pi0.5, Pi-RLT, and HG-DAgger checkpoints uniformly.
+- Self-contained OpenPI Piper registration overlay (`integrations/rlinf/`) and grouped YAML configs (`configs/server.yaml`, `configs/client.yaml`).
+- Parallel real-robot demo suite (large full-color animated WebPs for Baseline failures, Pi-RLT successes, and HG-DAgger demos 1–3), 4-panel benchmark chart, bilingual READMEs, and 26 CPU unit tests enforcing strict one-way package boundaries.
