@@ -129,8 +129,8 @@ class RLTACUpdater:
         with torch.no_grad():
             next_pi, _, _ = self.policy.sac_forward(next_obs, deterministic=False)  # type: ignore[operator]
             next_q = self.target_critic.sac_q_forward(next_obs, next_pi).min(dim=-1, keepdim=True).values  # type: ignore[operator]
-            bootstrap = next_q.masked_fill(batch["dones"].unsqueeze(-1), 0.0)
-            target_q = batch["rewards"].unsqueeze(-1) + self.gamma * bootstrap
+            bootstrap = next_q.masked_fill(batch["dones"].reshape(-1, 1), 0.0)
+            target_q = batch["rewards"].reshape(-1, 1) + self.gamma * bootstrap
             if self.clamp_target_q:
                 target_q = target_q.clamp(0.0, 1.0)
 

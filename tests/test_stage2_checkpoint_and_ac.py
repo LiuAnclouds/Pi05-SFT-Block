@@ -145,8 +145,8 @@ def test_rlt_ac_updater_critic_target_actor_and_eval() -> None:
             "next_pos": np.arange(1, n_tr + 1, dtype=np.int64),
             "actions_deg_mm": act,
             "intervene_flags": iv,
-            "rewards": rewards,
-            "dones": dones,
+            "rewards": rewards[:, None] if ep_idx == 1 else rewards,
+            "dones": dones[:, None] if ep_idx == 1 else dones,
         }
 
     pool, clip_stats = flatten_episodes([_fake_ep(0, True), _fake_ep(1, False)], norm, torch.device("cpu"))

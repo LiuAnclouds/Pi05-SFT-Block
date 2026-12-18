@@ -257,8 +257,8 @@ def flatten_episodes(
         raw_act_delta_list.append(torch.from_numpy(a_delta.astype(np.float32)))
         raw_ref_delta_list.append(torch.from_numpy(r_delta.astype(np.float32)))
         iv_list.append(torch.as_tensor(ep["intervene_flags"], dtype=torch.bool))
-        rew_list.append(torch.as_tensor(ep["rewards"], dtype=torch.float32))
-        done_list.append(torch.as_tensor(ep["dones"], dtype=torch.bool))
+        rew_list.append(torch.as_tensor(ep["rewards"], dtype=torch.float32).reshape(-1))
+        done_list.append(torch.as_tensor(ep["dones"], dtype=torch.bool).reshape(-1))
         ep_succ_list.append(torch.full((len(c_pos_np),), bool(ep["success"]), dtype=torch.bool))
         offset += int(p_raw.shape[0])
 

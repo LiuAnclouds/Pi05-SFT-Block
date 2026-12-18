@@ -64,8 +64,8 @@ def evaluate_pool(
         pi, _, _ = policy.sac_forward(curr_obs, deterministic=True)
         next_pi, _, _ = policy.sac_forward(next_obs, deterministic=True)
         next_q = target_critic.sac_q_forward(next_obs, next_pi).min(dim=-1, keepdim=True).values
-        bootstrap = next_q.masked_fill(batch["dones"].unsqueeze(-1), 0.0)
-        target_q = batch["rewards"].unsqueeze(-1) + gamma * bootstrap
+        bootstrap = next_q.masked_fill(batch["dones"].reshape(-1, 1), 0.0)
+        target_q = batch["rewards"].reshape(-1, 1) + gamma * bootstrap
         if clamp_target_q:
             target_q = target_q.clamp(0.0, 1.0)
         q_data = policy.sac_q_forward(curr_obs, batch["actions"])
