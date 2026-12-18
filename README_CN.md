@@ -2,253 +2,224 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo_dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/logo_light.svg" />
-    <img src="assets/logo_light.svg" alt="Pi05-SFT-Block Logo" width="400" />
+    <img src="assets/logo_light.svg" alt="Pi05-SFT-Block DAgger Logo" width="400" />
   </picture>
 
-  <p><strong>面向 AgileX Piper 方块插孔任务，横向对比两种独立的 Pi0.5 真机后训练方法（Pi-RLT 在线强化学习 vs 全参数 HG-DAgger），并共用统一的多卡部署底座（<code>piper_deploy</code>）。</strong></p>
+  <p><strong>DAgger 分支（独立全参数监督微调路线）— 基于共享部署底座 <code>piper_deploy/</code>，提供独立的 3.35B 全参数微调包 <code>piper_dagger/</code>（与 <code>pi-rlt</code> 分支平行对比）。</strong></p>
 
   <p>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-2563EB.svg" alt="License" /></a>
+    <img src="https://img.shields.io/badge/branch-dagger-2563EB" alt="Branch" />
     <img src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python" />
-    <img src="https://img.shields.io/badge/platform-Linux%20(GPU%20%2B%20ARM64)-475569" alt="Platform" />
     <img src="https://img.shields.io/badge/robot-AgileX%20Piper%206--DoF-0F172A" alt="Robot" />
     <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/release-v1.0.0-16A34A" alt="Release" /></a>
   </p>
 
   <p>
-    <a href="./README.md">English</a> | <strong>简体中文</strong>
+    <a href="./README.md">English</a> | <strong>简体中文</strong> &nbsp;|&nbsp;
+    分支切换：<a href="https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/main"><code>main</code></a> &bull;
+    <a href="https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/pi-rlt"><code>pi-rlt</code></a> &bull;
+    <strong><code>dagger</code></strong>
   </p>
 
   <p>
-    <a href="#real-world-story">实机演示</a> &bull;
-    <a href="#branches">仓库结构</a> &bull;
-    <a href="#results">实验结果</a> &bull;
-    <a href="#architecture">并行架构</a> &bull;
+    <a href="#demos">真机演示</a> &bull;
+    <a href="#methods">方案 A 与 B 对比</a> &bull;
+    <a href="#architecture">系统架构</a> &bull;
     <a href="#installation">安装步骤</a> &bull;
     <a href="#quick-start">快速上手</a> &bull;
-    <a href="#weights-and-datasets">权重与数据集</a>
+    <a href="#config-reference">配置速查</a> &bull;
+    <a href="#weights">权重与数据</a>
   </p>
 </div>
 
 ---
 
-<a id="real-world-story"></a>
-## 🎬 真机演示：两种独立方法解决基础 VLA 插孔失败
+<a id="demos"></a>
+## 🎬 真机演示（HG-DAgger 方案 A Ep 3 vs 基础 VLA）
 
-以**同一个基础 Pi0.5 SFT 权重（`ckpt_openpi_29999`）**为起点，机械臂能够稳定抓起桌面方块，但在毫米级异形孔位阶段常因轻微偏航角和孔沿误差卡在孔顶面。为了解决这一共同问题，我们在同一套 AgileX Piper 6-DoF 机械臂上**独立实现并横向对比了两种并行的后训练方法**（二者彼此独立，不存在先后依赖关系）：
+与冻结主干只训练轻量 Stage 2 头的 `pi-rlt` 路线不同，**`dagger`** 分支将 3.35B 参数的 Pi0.5 视觉编码器与动作专家联合解冻（`use_rlt=False, is_lora=False`），直接在严格 `H=50` 纯人工纠偏片段与原始 60 条基础示范上执行全参数微调。在 AgileX Piper 真机实测中，**方案 A（Epoch 3）** 零接管流畅完成抓取与毫米级插孔。
 
-- **独立方法 A — Pi-RLT（[`pi-rlt` 分支](https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/pi-rlt)）**：冻结 `ckpt_openpi_29999` 主干，在 RTX 3090 上在线训练轻量级 Stage 2 Actor-Critic 强化学习策略。
-- **独立方法 B — 全参数 HG-DAgger（[`dagger` 分支](https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/dagger)）**：直接从 `ckpt_openpi_29999` 解冻全部 3.35B 参数，在严格 `H=50` 纯人类纠偏数据上执行端到端监督微调。
-
-### 共同起点问题：基础 Pi0.5 VLA（`ckpt_openpi_29999`）典型插孔失败
-
-<div align="center">
-  <img src="assets/demo_baseline_3view_fail.webp" alt="基础 Pi0.5 三视角插孔失败（2x）" width="96%" />
-  <p><em>三视角真机实测（2x 倍速）：基础 Pi0.5（10 步 / 50h）能够抓取并接近木盒，但因孔沿姿态偏差卡在孔口无法落入。</em></p>
-</div>
-
-<details open>
-<summary><strong>▶ 查看全部 3 种基础模型典型失败模式（Front + Wrist 双视角三连播，3x）</strong></summary>
-<div align="center">
-  <img src="assets/demo_baseline_3failures.webp" alt="基础 Pi0.5 三种典型失败合集" width="96%" />
-  <p><em>基础模型的三种高频失败：(1) 孔沿偏移落空、(2) 旋转角偏差卡在孔口、(3) 倾斜姿态顶死卡孔。</em></p>
-</div>
-</details>
-
-### 独立方法 A：Pi-RLT 在线强化学习（[`pi-rlt` 分支](https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/pi-rlt)）
-
-<div align="center">
-  <img src="assets/demo_pirlt_3view_success.webp" alt="Pi-RLT 三视角真机插孔成功（2.5x）" width="96%" />
-  <p><em>三视角完整过程（2.5x 倍速）：冻结 Stage 1 VLA 负责抓取与接近（<code>[s]</code>），近孔切入 Stage 2 RLT-AC（<code>10 步 / 10h</code>）微调姿态完成精准插孔。</em></p>
-</div>
-
-<details open>
-<summary><strong>▶ 查看全部 3 次 Pi-RLT 完整成功演示（Front + Wrist 双视角三连播）</strong></summary>
-<div align="center">
-  <img src="assets/demo_pirlt_3successes.webp" alt="Pi-RLT 三次完整成功合集" width="96%" />
-  <p><em>三次完整轨迹（Stage 1 VLA 接近 &rarr; Stage 2 RL 精细插孔）。</em></p>
-</div>
-</details>
-
-### 独立方法 B：全参数 HG-DAgger（[`dagger` 分支](https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/dagger)）
+### 1. HG-DAgger 方案 A Ep 3 自主演示（`10 步 / 50h`，完整 3 段）
 
 <div align="center">
   <img src="assets/demo_dagger_3view_demo1.webp" alt="HG-DAgger 方案 A Ep 3 演示 1（2x）" width="96%" />
-  <p><em><strong>演示 1（2x 倍速）</strong>：直接从 <code>ckpt_openpi_29999</code> 全参数微调的 3.35B HG-DAgger（方案 A, Ep 3，<code>10 步 / 50h</code>）零人工干预清空双块。</em></p>
+  <p><em><strong>演示 1（2x 倍速）</strong>：全参数 HG-DAgger 一气呵成清空双块，全程零人工干预。</em></p>
 </div>
 
 <details open>
-<summary><strong>▶ 查看更多 HG-DAgger 三视角实机演示（演示 2 &amp; 演示 3）</strong></summary>
+<summary><strong>▶ 查看演示 2 &amp; 演示 3（完整三视角自主运行）</strong></summary>
 <div align="center">
   <img src="assets/demo_dagger_3view_demo2.webp" alt="HG-DAgger 方案 A Ep 3 演示 2（2.5x）" width="96%" />
-  <p><em><strong>演示 2（2.5x 倍速）</strong>：初始位置偏移条件下自主调整姿态完成多块入盒。</em></p>
+  <p><em><strong>演示 2（2.5x 倍速）</strong>：物块位置偏移条件下自主微调姿态完成多块入盒。</em></p>
   <img src="assets/demo_dagger_3view_demo3.webp" alt="HG-DAgger 方案 A Ep 3 演示 3（2x）" width="96%" />
   <p><em><strong>演示 3（2x 倍速）</strong>：桌面随机摆放姿态下零接管单趟抓取并精准插入。</em></p>
 </div>
 </details>
 
----
+### 2. 基线对照：基础 Pi0.5 VLA 典型失败（微调前）
 
-<a id="branches"></a>
-## 🌿 仓库结构与分支划分
+<div align="center">
+  <img src="assets/demo_baseline_3view_fail.webp" alt="基础 Pi0.5 三视角插孔失败（2x）" width="96%" />
+  <p><em>基础 Pi0.5 SFT（2x 倍速）：因孔沿旋转角偏差将积木顶在盒面无法入孔。</em></p>
+</div>
 
-公共部署底座与两种独立训练方法严格解耦，所有依赖均保持单向清晰：
+<details>
+<summary><strong>▶ 查看全部 3 种基础失败模式（Front + Wrist 双视角三连播，3x）</strong></summary>
+<div align="center">
+  <img src="assets/demo_baseline_3failures.webp" alt="基础 Pi0.5 三种典型失败合集" width="96%" />
+</div>
+</details>
 
-| 分支 | 包含目录 | 定位与职责 | 适用场景 |
-| :--- | :--- | :--- | :--- |
-| **`main`** *（当前）* | `piper_deploy/` | 算法中立的多卡推理与边端部署底座、两方法横向效果对比 | 统一部署 Base Pi0.5 / Pi-RLT / HG-DAgger 任意权重 |
-| [**`pi-rlt`**](https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/pi-rlt) | `piper_deploy/` + `piper_rlt/` | 独立的 Pi-RLT Stage 1 + Stage 2 离线/在线 RL 训练与配置 | 消费级单卡（RTX 3090）本地在线 RL 快速迭代 |
-| [**`dagger`**](https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/dagger) | `piper_deploy/` + `piper_dagger/` | 独立的全参数 HG-DAgger / IWR+SiriuS 微调代码与实时看板 | A100 全参数微调，追求最高端到端真机流畅度 |
+<a id="methods"></a>
+## 📊 训练策略与实验结果（方案 A vs 方案 B）
 
----
-
-<a id="results"></a>
-## 📊 实验结果
+两套方案均基于同一份 377 条轨迹（`177,421` 帧）的 LeRobot v2.1 混合数据（见 `data/dagger_source_manifest.json`），并对发生人工接管的轨迹执行**严格 `H=50` 纯人工动作窗过滤**：仅当 `[t, min(t + 50, L))` 内全部 50 步动作均由操作员遥控完成时才纳入训练池（保留 `47,664` 帧，彻底剔除 `42,692` 帧失败 AI 与跨边界混合窗口）。
 
 ### 核心结论
 
-- **独立方法 A（Pi-RLT）**：采用 `tight_10step` 归一化并将真机轨迹从 144 条扩展至 312 条后，人工纠偏验证集物理关节误差 `HUM_J` 从 `1.846°` 降至 **`0.551°`（降低 70.2%，精度提升 3.3 倍）**；159 轮在线 RL 将总成功率从 **80.6% 提升至 92.9%**，零介入纯自动成功率从 **14.6% 提升至 33.3%**（区段峰值 **42.9%**）。
-- **独立方法 B（全参数 HG-DAgger）**：直接从 `ckpt_openpi_29999` 在 A100-80GB 上做 3.35B 全参数微调，**方案 A（100% 纯人类）** 每一轮的流匹配 EMA 损失均低于 **方案 B（50:50 混合自动）**（Ep 3：`0.00108` vs `0.00118`），所需更新步数少 **16%**（`5,301` vs `6,318`），实机单趟动作最干脆流畅。
-- **共享低延迟部署底座（`piper_deploy`）**：RTX 3090 开启 CUDA Graph 后，Base VLA（`151.3 ms`）、全参数 DAgger（`150.1 ms`）、5 步 Pi-RLT（`133.3 ms`）与 10 步 Pi-RLT（`151.5 ms`）单卡显存均为 `9.42 GB`，远低于 30 Hz 10 步动作块 `333 ms` 预算，三卡原子热重载中位耗时 `137.5 ms`。
+- **纯人类数据池显著优于 50:50 混合自动轨迹**：**方案 A（经典 HG-DAgger）** 在每一轮的流匹配 EMA 损失上都低于 **方案 B（IWR + SiriuS）**（`0.00177 → 0.00133 → 0.00108` vs `0.00198 → 0.00138 → 0.00118`），且所需更新步数少 **16%**（`5,301` vs `6,318`），剔除 `21.7k` 次优纯自动帧有效避免了动作分布被稀释。
+- **Epoch 3 是实机最佳甜点权重**：在 AgileX Piper 真机实测中，方案 A **Epoch 3（`step 5,301`）** 孔沿姿态修正最果断，RTX 3090 推理耗时 `150.1 ms`（`10 步 / 50h`，单卡 `9.42 GB` 显存）。
 
 <div align="center">
-  <img src="assets/benchmark_overview.png" alt="四合一核心定量实验结果图" width="100%" />
-  <p><em>(a) Pi-RLT Stage 2 物理关节误差下降（-70.2%）；(b) 312 条轨迹、159 轮在线 RL 真机成功率演进；(c) 全参数 DAgger 在 A100 上的实测收敛曲线（方案 A 全面优于方案 B）；(d) 共享部署底座在 RTX 3090 上的推理与热重载耗时。</em></p>
+  <img src="assets/dagger_results.png" alt="严格 H=50 数据池过滤与方案 A/B A100 实测收敛对比图" width="98%" />
+  <p><em>(a) 377 条数据经严格 H=50 纯人工窗口过滤后的样本构成；(b) A100-80GB 上方案 A（纯人类）与方案 B（50:50 分层）Ep 1–3 实测收敛曲线。</em></p>
 </div>
 
-### 1. 两种独立后训练方法横向对比
+### A100-80GB 实测训练收敛记录（`gbs=64`，`lr: 1.5e-5 → 1.5e-6`，`ema_decay=0.99`）
 
-| 方法 | 初始底座 | 可训练参数 | 训练数据 | RTX 3090 推理耗时 | 实测定量收益与真机表现 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **基础 Pi0.5 SFT** | — | 3.35B *（冻结）* | 60 条示范（`65.4k` 帧） | `10 步 / 50h` &bull; `151.3 ms` | 抓取与接近稳定；毫米级孔沿易卡死 |
-| **方法 A：Pi-RLT**（[`pi-rlt`](https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/pi-rlt)） | `ckpt_openpi_29999` | Stage 1：`746.8M`<br/>Stage 2：约 `2M` MLP | 312 条插孔轨迹<br/>（`58,995` 条转移） | `[s]` `10s/50h` &rarr; `[b]` `5s`/`10s` `10h`<br/>`133.3–151.5 ms`（热更 `137.5 ms`） | **`HUM_J` `1.846° → 0.551°`（-70.2%）**；在线成功率 **`80.6% → 92.9%`**，纯自动峰值 **`42.9%`** |
-| **方法 B：HG-DAgger**（[`dagger`](https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/dagger)） | `ckpt_openpi_29999` | **3.35B 全参数**<br/>（`use_rlt=False`） | 377 条 &rarr; `113.1k` 纯人类 *（方案 A）* | `10 步 / 50h`（`stage2: null`）<br/>`150.1 ms`（`9.42 GB` 显存） | **Ep 3 EMA 损失 `0.00108`**（`5,301` 步）；单趟零接管抓取插孔最流畅 |
+| 方案 | 轮次 (Epoch) | 优化步数 | 累计采样帧 | 学习率 (LR) | 流匹配 EMA 损失 &darr; | 真机实测表现 |
+| :--- | :---: | ---: | ---: | ---: | ---: | :--- |
+| **方案 A（HG-DAgger）** | 1 | 1,767 | 113,088 | `1.45e-5` | `0.00177` | 明显优于基础 Pi0.5 |
+| **方案 A（HG-DAgger）** | 2 | 3,534 | 226,176 | `1.27e-5` | `0.00133` | 抓取流畅，孔沿姿态修正稳定 |
+| **方案 A（HG-DAgger）** | **3** | **5,301** | **339,264** | **`9.95e-6`** | **`0.00108`** | **综合最佳** — 零接管单趟流畅入盒 |
+| 方案 B（IWR + SiriuS） | 1 | 2,106 | 134,784 | `1.44e-5` | `0.00198` | 损失高于方案 A Ep 1 |
+| 方案 B（IWR + SiriuS） | 2 | 4,212 | 269,568 | `1.26e-5` | `0.00138` | 稳定可用，微调节奏略慢 |
+| 方案 B（IWR + SiriuS） | 3 | 6,318 | 404,352 | `9.92e-6` | `0.00118` | 整体可用，精细度略逊于方案 A Ep 3 |
 
-### 2. 全参数 DAgger A100 实测收敛记录（`gbs=64`）
+### 方案 A 与方案 B 配置对照
 
-| 方案 | 有效帧池 | Epoch 1（`loss_ema` / 步数） | Epoch 2（`loss_ema` / 步数） | Epoch 3（`loss_ema` / 步数） | 真机综合评价 |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| **方案 A — HG-DAgger *（纯人类）*** | `113,065` | `0.00177`（`1,767`） | `0.00133`（`3,534`） | **`0.00108`**（`5,301`） | **最佳** — 姿态修正干脆，零接管流畅入盒 |
-| **方案 B — IWR + SiriuS *（50:50）*** | `134,729` | `0.00198`（`2,106`） | `0.00138`（`4,212`） | `0.00118`（`6,318`） | 稳定可用，收敛稍慢、精细果断度略弱于方案 A |
-
-### 3. Pi-RLT 真机在线 RL 演进汇总（312 条轨迹 / 159 轮）
-
-| 阶段 | 轨迹数 | 总成功率（含人工纠偏） | 零介入纯自动成功率 | 人工介入帧占比 | `[b]` 后平均完成时长 |
-| :--- | :---: | ---: | ---: | ---: | ---: |
-| 离线基础池（`Ep 000–143`） | 144 | 80.6% (116/144) | 14.6% (21/144) | 51.4% | 14.3 s |
-| 在线 RL 阶段（`Ep 144–311`，159 轮） | 168 | **92.9%** (156/168) | **33.3%** *（峰值 42.9%）* | **38.7%** | **11.2 s** |
-
----
+| 维度 | 方案 A — 经典 HG-DAgger *（推荐）* | 方案 B — IWR + SiriuS（50:50 分层） |
+| :--- | :--- | :--- |
+| **配置文件** | `configs/scheme_a_hgdagger.yaml` | `configs/scheme_b_iwr_sirius.yaml` |
+| **采样方式** | 在 100% 纯人类数据池上均匀随机打乱采样 | 每个 micro-batch 严格 `50%` 人工纠偏 + `50%` 锚点/纯自动成功 |
+| **有效数据构成** | `65,401` 原始示范 + `47,664` 严格 `H=50` 人工纠偏 | `47,664` 严格 `H=50` 纠偏 + `87,065`（`65,401` 原始 + `21,664` 纯自动成功） |
+| **单轮有效帧 / 步数** | `113,065` 帧（`1,767` 步/轮 @ `gbs=64`） | `134,729` 帧（`2,106` 步/轮 @ `gbs=64`） |
+| **7 轮总训练步数** | `12,369` 步 | `14,742` 步 |
+| **优化器与精度** | FP32 主权重 + BF16 混合精度 + 梯度检查点 + Fused `AdamW(lr=1.5e-5 -> 1.5e-6, warmup=200, wd=1e-10, betas=(0.9, 0.95), clip=1.0)` | 完全一致 |
+| **EMA 策略** | `AsyncCpuFp32Ema`（`decay = min(0.99, (1+s)/(10+s))`，零 GPU 阻塞） | 完全一致 |
 
 <a id="architecture"></a>
-## 🏗️ 并行研究架构与共享部署底座（`piper_deploy`）
-
-两种独立方法均从同一个基础模型 `ckpt_openpi_29999` 平行出发，最终统一接入算法中立的 `piper_deploy` 部署运行时：
+## 🏗️ 模块化架构（`piper_dagger` + 共享 `piper_deploy` 推理底座）
 
 ```mermaid
-flowchart TD
-    Base["基础 Pi0.5 SFT<br/>ckpt_openpi_29999 (共同起点)"]
-    Base -->|"独立方法 A<br/>(pi-rlt 分支 · piper_rlt/)"| RLT["Pi-RLT 在线强化学习<br/>冻结主干 + Stage 1/2 Actor-Critic<br/>RTX 3090 即可训练"]
-    Base -->|"独立方法 B<br/>(dagger 分支 · piper_dagger/)"| DAG["全参数 HG-DAgger 微调<br/>3.35B 全参数 SFT (方案 A / B)<br/>A100-80GB 训练"]
-    RLT --> Deploy["共享部署底座 (piper_deploy/)<br/>多卡 CUDA-Graph 推理 (piper-serve)<br/>AgileX Piper 30 Hz 边端客户端 (piper-client)"]
-    DAG --> Deploy
+flowchart LR
+    Data["LeRobot v2.1 数据集 (377 条)<br/>+ dagger_source_manifest.json"] -->|"indexing.py<br/>严格 H=50 窗口过滤"| Pools["纯化索引池<br/>方案 A (113k) | 方案 B (135k)"]
+    Pools -->|"sampling.py<br/>确定性断点续训"| Trainer["trainer.py (3.35B Pi0.5)<br/>FP32 主权重 + BF16 AMP + AsyncCpuFp32Ema"]
+    Trainer -->|"checkpoint.py<br/>原张量精度 Safetensors"| Export["可部署权重目录<br/>epoch_3_step_005301/ (~6.47 GB)"]
+    Trainer -->|"status.json (0.5s)"| Monitor["monitor.py<br/>dagger-monitor 终端看板"]
+    Export -->|"serve_dagger.yaml<br/>stage2_checkpoint: null"| Server["piper-serve (RTX 3090)<br/>10 步 / 50h CUDA Graph (~150 ms)"]
+    Server <-->|"MessagePack / WS"| Edge["piper-client (OrangePi)<br/>AgileX Piper 30 Hz 实机控制"]
 ```
+
+### 核心工程亮点
+
+- **零显存阻塞精确 FP32 EMA（`AsyncCpuFp32Ema`）**：利用页锁定内存缓冲区、独立 CUDA 拷贝流与后台 CPU 线程，将权重拷贝与 FP32 EMA 计算完全隐藏在下一步前反向传播耗时内。
+- **确定性采样与无损断点续训**：确定性 `start_micro_step` 采样流配合原子保存的 FP32 模型 + 优化器 + EMA + 随机数状态，中断重启后训练轨迹完全一致。
+- **即插即用纯 VLA 推理**：按底座 checkpoint 原张量精度导出 `model.safetensors` 与 `norm_stats_epoch7.json`，直接使用 `piper-serve --config configs/serve_dagger.yaml` 启动即可（显式 `stage2_checkpoint: null`，锁定 `10` 步去噪 / `50` 步动作块）。
 
 <a id="installation"></a>
 ## 📦 安装步骤
 
-运行前提：Linux（Ubuntu 20.04/22.04+）、Python 3.10+、CUDA 12.x（GPU 服务端）、SocketCAN 与双路 V4L2 相机（边端机械臂主机）。
+运行前提：Linux（Ubuntu 20.04/22.04+）、Python 3.10+、CUDA 12.x（全参数微调推荐 A100 80 GB；推理仅需单张/多张 RTX 3090 24 GB）。
 
 ```console
-$ git clone https://github.com/LiuAnclouds/Pi05-SFT-Block.git
+$ git clone -b dagger https://github.com/LiuAnclouds/Pi05-SFT-Block.git
 $ cd Pi05-SFT-Block
 $ python3 -m venv .venv
 $ source .venv/bin/activate
-$ pip install -e ".[server]"   # GPU 推理端（边端装 ".[client]"，本地单测装 ".[dev]"）
-$ piper-reload --help
-usage: piper-reload [-h] --checkpoint CHECKPOINT [--url URL] [--timeout TIMEOUT] [--log-level LOG_LEVEL] [--version]
+$ pip install -e ".[train,monitor]"   # 训练与监控主机（推理端装 ".[server]"，边端装 ".[client]"，CPU 单测装 ".[dev]"）
+$ dagger-train --version
+dagger-train 1.0.0
 ```
 
-> 运行 GPU 实机推理前，将仓库内置的 5 个 OpenPI Piper 注册文件复制到已安装的 RLinf 源码目录（`cp -r integrations/rlinf/rlinf/* /path/to/RLinf/rlinf/`）。纯 CPU 单元测试仅需 `pip install -e ".[dev]"` 即可直接运行 `pytest`。
+在运行 GPU 训练或推理前，将 `integrations/rlinf/` 中的 5 个 OpenPI Piper 数据配置注册文件复制到已安装的 RLinf 源码目录：
+
+```console
+$ cp -r integrations/rlinf/rlinf/* /path/to/RLinf/rlinf/
+```
 
 <a id="quick-start"></a>
 ## 🚀 快速上手
 
-### 1. 启动共享多卡推理服务（`piper-serve`）
+### 1. 启动方案 A（HG-DAgger，推荐）或方案 B（IWR + SiriuS）训练
 
-按实际权重路径编辑 `configs/server.yaml`（部署基础 Pi0.5 或 HG-DAgger 时保持 `stage2_checkpoint: null`；部署 Pi-RLT 时填入 Stage 2 `.pt` 路径）：
-
-```console
-$ piper-serve --config configs/server.yaml
-10:51:05 | OK       | server     | WARMUP  | cuda:0 | s1(10)=150.1ms | vram=9.42GB | ok=True
-10:51:05 | OK       | server     | READY   | ws://127.0.0.1:8010 | workers=3 | steps=s1:10/s2:5 | stage2=none
-```
-
-### 2. 启动 AgileX Piper 边端客户端（`piper-client`）
-
-先通过 SSH 反向隧道映射端口（`ssh -NT -R 127.0.0.1:8001:127.0.0.1:8010 <edge-host>`），再直接启动客户端：
+将底座权重 `base_pi05_29999_bf16` 放在 `./checkpoints/`，并将 `piper_shape_sorting_dagger_v21.tar` 解压到 `./datasets/local/`，直接执行：
 
 ```console
-$ piper-client --config configs/client.yaml --enable-teacher --auto-align-teacher
-19:13:24 | OK       | client     | Web UI ready | http://192.168.1.50:8080
-19:13:25 | OK       | client     | IDLE    | Ready (saved=0, ok=0, fail=0) | [v] VLA Record | [s] Pure Demo | [b] RL Record | [r] Home | [q] Quit
+$ dagger-train --config configs/scheme_a_hgdagger.yaml
+15:10:02 | INFO     | trainer    | Starting Pi0.5 Full-Param DAgger SFT | Scheme A - Classic HG-DAgger (Pure Human) | GPU=NVIDIA A100-SXM4-80GB (79.3 GB)
+15:10:19 | OK       | trainer    | Loaded 3.350B trainable FP32 params (fused AdamW + AsyncCpuFp32Ema)
+15:10:42 | INFO     | trainer    | Scheme A | step     5/12369 (ep 0.00/7) | loss=0.00841 (ema=0.00832 min=0.00795) | gnorm=0.412 | lr=3.75e-07 | ema_d=0.4000 | 7.45s/st (8.59 samp/s) | vram=76.6GB | ETA=25.6h
 ```
 
-### 3. 原子热重载残差 RL 权重（`piper-reload`，仅 Pi-RLT 可选）
+如需训练方案 B 或断点续训：
 
 ```console
-$ piper-reload --checkpoint ./checkpoints/stage2_latest.pt --url ws://127.0.0.1:8010
-14:22:01 | OK       | reload     | Reloaded Stage 2 checkpoint (version=12, total_ms=137.5)
-{"ok": true, "stage2_version": 12, "total_ms": 137.5, "stage2_ckpt": "./checkpoints/stage2_latest.pt"}
+$ dagger-train --config configs/scheme_b_iwr_sirius.yaml --resume
 ```
 
-### 4. 运行 CPU 单元测试
+### 2. 实时终端看板监控（`0.5s` 刷新）
+
+```console
+$ dagger-monitor --config configs/monitor.yaml --scheme A --once
+╭─ SCHEME A - Classic HG-DAgger (Pure Human) | local ─────────╮
+│  TRAINING   PID 14820  |  A100-SXM4-80GB  |  Up 03h 41m     │
+│ TOTAL  ━━━━━━━━━━━  42.9%  5,301/12,369  Ep 3.00/7          │
+╰─────────────────────────────────────────────────────────────╯
+```
+
+### 3. 在 RTX 3090 与 AgileX Piper 上部署 DAgger 权重
+
+```console
+# GPU 服务端：加载方案 A Ep 3（显式关闭 stage2_checkpoint，走 10 步 / 50h）
+$ piper-serve --config configs/serve_dagger.yaml
+19:12:41 | OK       | server     | READY   | ws://127.0.0.1:8010 | workers=3 | steps=s1:10/s2:5 | stage2=none
+
+# 边端机械臂主机（SSH 反向隧道连通后）：启动后按 [s] 即可自主插孔
+$ piper-client --config configs/client_dagger.yaml --enable-teacher --auto-align-teacher
+```
+
+### 4. 运行零漂移 CPU 单元测试
 
 ```console
 $ pytest
-26 passed in 7.0s
+38 passed in 10.90s
 ```
 
+<a id="config-reference"></a>
 ## ⚙️ 核心配置速查
 
-### `configs/server.yaml`
-
-| 配置键 | 默认值 | 说明 |
+| 配置文件 | 用途 | 关键锁定参数 |
 | :--- | :--- | :--- |
-| `host` / `port` | `127.0.0.1` / `8010` | WebSocket 监听地址与端口 |
-| `devices` | `auto` | 指定 GPU 列表（如 `0,1,2`）或 `auto` 自动选卡 |
-| `stage1_checkpoint` | `./checkpoints/stage1_actor` | Base Pi0.5 / HG-DAgger / Pi-RLT Stage 1 权重目录 |
-| `norm_stats_path` | `./checkpoints/norm_stats.json` | OpenPI 归一化统计文件路径（全方案共用） |
-| `stage2_checkpoint` | `null` | 可选 Stage 2 `.pt` 权重路径（设为 `null` 即纯 VLA / DAgger 模式） |
-| `stage1_num_steps` / `stage2_num_steps` | `10` / `5` | 纯 VLA / DAgger 与 Stage 2 RL 的去噪步数 |
-| `exec_horizon` | `10` | Stage 2 RL 每次推理执行的动作步数 |
+| `configs/scheme_a_hgdagger.yaml` | 纯人类 HG-DAgger *（推荐）* | `scheme: A`, `gbs: 64`, `lr: 1.5e-5 -> 1.5e-6`, `warmup: 200`, `ema_decay: 0.99`, `action_horizon: 50`, `epochs: 7` |
+| `configs/scheme_b_iwr_sirius.yaml` | 50:50 分层 IWR + SiriuS | `scheme: B`, `gbs: 64`, `lr: 1.5e-5 -> 1.5e-6`, `warmup: 200`, `ema_decay: 0.99`, `action_horizon: 50`, `epochs: 7` |
+| `configs/serve_dagger.yaml` | 多卡纯 VLA 推理服务 | `stage2_checkpoint: null`, `stage1_num_steps: 10`, `compile_mode: reduce-overhead` |
+| `configs/client_dagger.yaml` | 边端 AgileX Piper 客户端 | `stage1_num_steps: 10`, `stage1_exec_horizon: 50`, `max_step_deg: 1.5`, `30 Hz` |
+| `configs/monitor.yaml` | 实时 Rich 终端看板 | `interval_s: 0.5`, `backend: local`（读取 `status.json` 与 `nvidia-smi`） |
 
-### `configs/client.yaml`
-
-| 配置键 | 默认值 | 说明 |
-| :--- | :--- | :--- |
-| `server_url` | `ws://127.0.0.1:8001` | 推理服务 WebSocket 地址 |
-| `stage1_num_steps` / `stage1_exec_horizon` | `10` / `50` | 纯 VLA / DAgger 去噪步数与动作块长度（`50` 步 = 1.67s @ 30 Hz） |
-| `exec_horizon` | `10` | Stage 2 RL 动作块长度（`10` 步 = 0.33s @ 30 Hz） |
-| `max_step_deg` | `1.5` | 自动执行时 30 Hz 单帧关节最大变化限幅（°） |
-| `cameras.front` / `cameras.wrist` | `/dev/video0` / `/dev/video2` | 前视与腕部相机设备路径（建议使用 `/dev/v4l/by-id/...`） |
-
-<a id="weights-and-datasets"></a>
+<a id="weights"></a>
 ## 🤗 Hugging Face 权重与数据集清单
 
-大体积模型权重与原始 LeRobot v2.1 数据归档不提交至 Git，统一整理供上传至 Hugging Face Hub：
-
-| 产物名称 | 对应分支 | 格式 | 大小 | 说明 |
-| :--- | :---: | :--- | ---: | :--- |
-| `base_pi05_29999_bf16` | `main` | BF16 `safetensors` | 6.47 GB | 共同起点的基础 Pi0.5 SFT（`step 29,999`，60 条人工示范） |
-| `rlt_stage1_global_step_5110` | `pi-rlt` | FSDP actor 目录 | 9.25 GB | 冻结 Pi0.5 + Stage 1 `RLTTokenTransformer`（`z_dim=2048`） |
-| `rlt_stage2_online_ep312_5s10h.pt` | `pi-rlt` | PyTorch `.pt` | 7.9 MB | 159 轮真机在线 RL 终版（`5` 步 / `10`h，`tight_10step`） |
-| `rlt_stage2_s10_E1_10s10h.pt` | `pi-rlt` | PyTorch `.pt` | 15.8 MB | 312 条离线 RL（`10` 步 / `10`h，`tight_10step`，演示权重） |
-| `rlt_stage2_vla_10s30h_init.pt` | `pi-rlt` | PyTorch `.pt` | 8.6 MB | 离线 RL（`10` 步 / `30`h，`legacy_50step`） |
-| **`dagger_schemeA_ep{1,2,3}`** | `dagger` | 原精度 `safetensors` | 6.47 GB / 个 | 经典 HG-DAgger（纯人类数据，**推荐 Ep 3**） |
-| `dagger_schemeB_ep{1,2,3}` | `dagger` | 原精度 `safetensors` | 6.47 GB / 个 | IWR + SiriuS（50:50 分层采样） |
-| `piper_shape_sorting_combined_openpi_v21.tar` | `pi-rlt` | LeRobot v2.1 | 0.97 GB | 60 条基础示范（`65,401` 帧） |
-| `piper_shape_sorting_dagger_v21.tar` | `dagger` | LeRobot v2.1 | 5.41 GB | 377 条混合轨迹（`177,421` 帧）+ `dagger_source_manifest.json` |
+| 产物名称 | 格式 | 大小 | 说明 |
+| :--- | :--- | ---: | :--- |
+| `base_pi05_29999_bf16` | BF16 `safetensors` | 6.47 GB | 微调初始底座权重（`step 29,999`，60 条基础示范） |
+| **`dagger_schemeA_ep3`** *（推荐）* | 原精度 `safetensors` | 6.47 GB | 方案 A HG-DAgger Epoch 3（`step 5,301`，演示视频对应权重） |
+| `dagger_schemeA_ep{1,2}` | 原精度 `safetensors` | 6.47 GB / 个 | 方案 A 中间轮次权重（`step 1,767` / `3,534`） |
+| `dagger_schemeB_ep{1,2,3}` | 原精度 `safetensors` | 6.47 GB / 个 | 方案 B IWR+SiriuS 权重（`step 2,106` / `4,212` / `6,318`） |
+| `piper_shape_sorting_dagger_v21.tar` | LeRobot v2.1 | 5.41 GB | 377 条混合轨迹完整数据归档（`177,421` 帧） |
+| `data/dagger_source_manifest.json` | JSON *（仓库内置）* | 60 KB | 逐条轨迹来源清单（`orig_sft_60` / `new_vla` / `old_313`） |
+| `data/norm_stats_epoch7.json` | JSON *（仓库内置）* | 1.8 KB | 全流程共享 OpenPI 分位数归一化统计文件 |
 
 ## 📄 更新日志与协议
 

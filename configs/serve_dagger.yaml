@@ -1,0 +1,28 @@
+# Multi-GPU Inference Server Configuration for Full-Parameter DAgger Checkpoints
+# Pure 10-step / 50h VLA inference with stage2_checkpoint explicitly disabled (null).
+# Usage: piper-serve --config configs/serve_dagger.yaml
+
+# ── Network & GPU Allocation ──────────────────────────────────────────────────
+host: "127.0.0.1"
+port: 8010
+devices: "auto"                       # Comma-separated GPU IDs (e.g. "0,1,2") or "auto"
+min_free_gb: 14.0
+
+# ── DAgger Checkpoint (Recommended: Scheme A Epoch 3) ─────────────────────────
+stage1_checkpoint: "../checkpoints/dagger_schemeA_ep3"
+norm_stats_path: "../data/norm_stats_epoch7.json"
+stage2_checkpoint: null               # Explicit null disables Stage 2 RL residual policy
+config_name: "pi05_piper_shape_sorting"
+default_prompt: "Pick up the block and insert it into the hole of the matching shape."
+
+# ── Locked Inference Schedule ─────────────────────────────────────────────────
+stage1_num_steps: 10                  # 10 flow-matching denoising steps (~150 ms on RTX 3090)
+stage2_num_steps: 5
+exec_horizon: 10
+compile_mode: "reduce-overhead"
+allow_stage1_mismatch: false
+
+# ── Runtime Directories ───────────────────────────────────────────────────────
+save_dir: "../runtime/dagger_eval_data"
+log_dir: "../runtime/logs"
+compile_cache_dir: "../runtime/torch_compile_cache"

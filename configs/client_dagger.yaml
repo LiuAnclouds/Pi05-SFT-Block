@@ -1,0 +1,68 @@
+# AgileX Piper Edge Client Configuration for DAgger Pure-VLA Deployment
+# Press [s] for autonomous 10-step / 50h DAgger rollout (1.67s per action chunk @ 30 Hz).
+# Usage: piper-client --config configs/client_dagger.yaml --enable-teacher --auto-align-teacher
+
+# ── Inference Server Connection ───────────────────────────────────────────────
+server_url: "ws://127.0.0.1:8001"
+recv_timeout_s: 5.0
+output_dir: "../collected_data"
+prompt: "Pick up the block and insert it into the hole of the matching shape."
+
+# ── Locked Execution Schedule ─────────────────────────────────────────────────
+stage1_num_steps: 10
+stage1_exec_horizon: 50               # 50 steps = 1.67 s @ 30 Hz
+stage2_num_steps: null
+exec_horizon: 10
+max_step_deg: 1.5                     # Per-tick (30 Hz) joint delta clamp during AI execution
+
+# ── Policy Observation Preprocessing ──────────────────────────────────────────
+policy_image_max_side: 224
+policy_jpeg_quality: 85
+opencv_threads: 1
+data_timeout_s: 1.0
+
+# ── Hardware Interfaces (CAN & Dual UVC Cameras) ──────────────────────────────
+can_interface: "can-l-student"
+teacher_can_interface: "can-l-teacher"
+cameras:
+  front: "/dev/video0"
+  wrist: "/dev/video2"
+
+camera:
+  width: 640
+  height: 480
+  fps: 30
+  fourcc: "MJPG"
+  buffers: 4
+  jpeg_quality: 85
+  exposure_auto_priority: 0
+
+video_encoding:
+  codec: "h264"
+  crf: 18
+  preset: "veryfast"
+  gop: 2
+
+# ── Safety & Workspace Limits (6 Joint Degrees + 1 Gripper Millimeters) ───────
+joint_limits_deg_mm:
+  - [-150.0, 150.0]
+  - [0.0, 180.0]
+  - [-170.0, 0.0]
+  - [-100.0, 100.0]
+  - [-70.0, 70.0]
+  - [-120.0, 120.0]
+  - [0.0, 100.0]
+
+safety:
+  return_home_deg_s: 25.0
+  return_home_gripper_m_s: 0.04
+  max_takeover_gap_deg: 15.0
+
+teleop:
+  control_mode: "move_js"
+  gripper_effort: 1000
+
+web_ui:
+  enabled: true
+  host: "0.0.0.0"
+  port: 8080

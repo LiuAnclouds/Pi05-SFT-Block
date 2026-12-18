@@ -1,0 +1,27 @@
+# Rich Live Terminal Dashboard Configuration for Pi0.5 DAgger SFT
+# Usage: dagger-monitor --config configs/monitor.yaml --scheme all --interval 0.5
+
+interval_s: 0.5
+
+targets:
+  A:
+    scheme: "A"
+    title: "SCHEME A - Classic HG-DAgger (Pure Human)"
+    accent: "bright_magenta"
+    bar_style: "bright_magenta"
+    backend: "local"
+    status_file: "../runtime/dagger_work/status_schemeA.json"
+    display_dir: "runtime/dagger_runs/schemeA_hgdagger_pure_human"
+    default_steps_per_ep: 1767
+    default_total_steps: 12369
+
+  B:
+    scheme: "B"
+    title: "SCHEME B - IWR + SiriuS (50:50)"
+    accent: "bright_cyan"
+    bar_style: "bright_cyan"
+    backend: "local"
+    status_file: "../runtime/dagger_work/status_schemeB.json"
+    display_dir: "runtime/dagger_runs/schemeB_iwr_sirius"
+    default_steps_per_ep: 2106
+    default_total_steps: 14742

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pi05-sft-block"
 version = "1.0.0"
-description = "Shared multi-GPU Pi0.5 inference & AgileX Piper deployment runtime for Base VLA, Pi-RLT, and HG-DAgger."
+description = "Full-parameter Pi0.5 HG-DAgger & IWR+SiriuS independent post-training (piper_dagger) on top of the shared piper_deploy runtime."
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
@@ -18,6 +18,15 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+train = [
+    "torch>=2.3",
+    "safetensors>=0.4",
+    "omegaconf>=2.3",
+    "tensorboard>=2.15",
+]
+monitor = [
+    "rich>=13.7",
+]
 server = [
     "torch>=2.3",
     "omegaconf>=2.3",
@@ -29,16 +38,21 @@ client = [
 ]
 dev = [
     "pytest>=8.0",
+    "torch>=2.3",
+    "safetensors>=0.4",
+    "rich>=13.7",
     "matplotlib>=3.8",
 ]
 
 [project.scripts]
+dagger-train = "piper_dagger.cli:train_main"
+dagger-monitor = "piper_dagger.cli:monitor_main"
 piper-serve = "piper_deploy.server.cli:main"
 piper-client = "piper_deploy.client.cli:main"
 piper-reload = "piper_deploy.server.reload_cli:main"
 
 [tool.setuptools.packages.find]
-include = ["piper_deploy*"]
+include = ["piper_dagger*", "piper_deploy*"]
 
 [tool.setuptools.package-data]
 "piper_deploy.client" = ["web/templates/*.html", "web/static/*"]

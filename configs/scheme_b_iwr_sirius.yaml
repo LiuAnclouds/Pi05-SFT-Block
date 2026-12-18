@@ -1,0 +1,48 @@
+# Scheme B — IWR + SiriuS (50:50 Stratified Full-Parameter Pi0.5 SFT)
+# Effective Pool: 134,729 frames = 47,664 strict H=50 human interventions : 87,065 anchor+pure-auto
+# Every micro-batch is strictly stratified 50% intervention + 50% anchor/pure-auto
+# Schedule: 2,106 steps/epoch x 7 epochs = 14,742 total steps
+# Usage: dagger-train --config configs/scheme_b_iwr_sirius.yaml
+
+# ── Scheme & Model Paths ──────────────────────────────────────────────────────
+scheme: "B"
+model_name: "pi05_piper_shape_sorting"
+ckpt_dir: "../checkpoints/base_pi05_29999_bf16"
+norm_stats: "../data/norm_stats_epoch7.json"
+manifest: "../data/dagger_source_manifest.json"
+datasets_home: "../datasets"
+repo_id: "local/piper_shape_sorting_dagger_v21"
+
+# ── Output & Optional Mirroring ───────────────────────────────────────────────
+work_dir: "../runtime/dagger_work"
+output_dir: "../runtime/dagger_runs/schemeB_iwr_sirius"
+mirror_dir: null
+sync_resume_mirror_epochs: [2, 4, 6]
+
+# ── Locked Training Hyperparameters (3.35B Full-Param FP32 Master + BF16 AMP) ─
+action_horizon: 50
+epochs: 7
+micro_batch_size: 64
+global_batch_size: 64
+lr: 1.5e-5
+min_lr: 1.5e-6
+warmup_steps: 200
+weight_decay: 1.0e-10
+adam_beta1: 0.9
+adam_beta2: 0.95
+adam_eps: 1.0e-8
+clip_grad: 1.0
+ema_decay: 0.99
+torch_compile: false
+log_every: 5
+num_workers: 6
+seed: 42
+resume: false
+smoke_steps: 0
+
+# ── Dataset Pool Integrity Assertions (Set null to disable for custom datasets)
+expected_pool_counts:
+  orig_demo: 65401
+  pure_auto_new: 4530
+  pure_auto_old: 17134
+  iv_strict50: 47664

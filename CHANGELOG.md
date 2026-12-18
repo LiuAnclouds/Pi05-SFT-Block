@@ -1,10 +1,11 @@
 # Changelog
 
-All notable changes to **Pi05-SFT-Block** (`main` branch) are documented here.
+All notable changes to the `dagger` branch of **Pi05-SFT-Block** are documented here.
 
 ## [1.0.0] - 2026-12-18
 
 ### Added
-- Algorithm-neutral shared deployment runtime package `piper_deploy/` (`config`, `common`, `transport`, `models`, `server`, `client`) with native CLI entrypoints (`piper-serve`, `piper-client`, `piper-reload`) serving Base Pi0.5, Pi-RLT, and HG-DAgger checkpoints uniformly.
-- Self-contained OpenPI Piper registration overlay (`integrations/rlinf/`) and grouped YAML configs (`configs/server.yaml`, `configs/client.yaml`).
-- Parallel real-robot demo suite (large full-color animated WebPs for Baseline failures, Pi-RLT successes, and HG-DAgger demos 1–3), 4-panel benchmark chart, bilingual READMEs, and 26 CPU unit tests enforcing strict one-way package boundaries.
+- Modular `piper_dagger` package (`config`, `logger`, `indexing`, `sampling`, `schedules`, `ema`, `checkpoint`, `trainer`, `monitor`, `cli`) for 3.35B full-parameter Pi0.5 HG-DAgger (Scheme A) and IWR + SiriuS (Scheme B) supervised fine-tuning.
+- Strict `H=50` pure-human intervention window filtering (`build_index_pools_from_arrays`), deterministic resumable `InfiniteUniformBatchSampler` / `InfiniteStratifiedBatchSampler`, zero-GPU-stall `AsyncCpuFp32Ema`, mixed-reference-dtype `safetensors` export, and decoupled optional `CheckpointMirror`.
+- Native CLI entrypoints (`dagger-train`, `dagger-monitor`, plus shared `piper-serve` and `piper-client` deployment tools) with unified English leveled colored logging on `stderr`, `--log-level`, `--version`, and `NO_COLOR` support.
+- Self-documented YAML configs (`scheme_a_hgdagger.yaml`, `scheme_b_iwr_sirius.yaml`, `serve_dagger.yaml`, `client_dagger.yaml`, `monitor.yaml`), bundled metadata (`data/dagger_source_manifest.json`, `data/norm_stats_epoch7.json`), and zero-drift CPU regression test suite verifying exact golden schedule, sampler, boundary, and EMA parity.
