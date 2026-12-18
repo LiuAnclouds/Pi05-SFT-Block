@@ -22,7 +22,7 @@
   <p>
     <a href="#real-world-story">Real-World Demos</a> &bull;
     <a href="#branches">Branches</a> &bull;
-    <a href="#benchmarks">Benchmarks</a> &bull;
+    <a href="#results">Results</a> &bull;
     <a href="#architecture">Architecture</a> &bull;
     <a href="#installation">Installation</a> &bull;
     <a href="#quick-start">Quick Start</a> &bull;
@@ -33,27 +33,58 @@
 ---
 
 <a id="real-world-story"></a>
-## 🎬 From Failure to Precision Insertion (3-View Real-Robot Demos)
+## 🎬 Real-World Demos: From Failure to Precision Insertion
 
-Base SFT Pi0.5 (`ckpt_openpi_29999`) grasps blocks reliably but frequently misses millimeter-scale shape-sorting apertures due to slight yaw and rim alignment errors. This repository compares **two real-world post-training paradigms** built on the exact same AgileX Piper 6-DoF hardware and multi-GPU runtime:
+Base SFT Pi0.5 (`ckpt_openpi_29999`) grasps blocks reliably but frequently stalls on millimeter-scale shape-sorting apertures due to slight yaw and rim alignment errors. On the exact same AgileX Piper 6-DoF setup, we compare **two real-world post-training solutions**: **Pi-RLT** (frozen VLA + lightweight online Stage 2 RL) and **Full-Parameter HG-DAgger** (3.35B end-to-end fine-tuning).
 
-<table>
-  <tr>
-    <th width="33%">1. Baseline Pi0.5 VLA (Problem)</th>
-    <th width="33%">2. Pi-RLT Online RL (<code>pi-rlt</code>)</th>
-    <th width="33%">3. Full-Param HG-DAgger (<code>dagger</code>)</th>
-  </tr>
-  <tr>
-    <td><img src="assets/demo_baseline_fail.gif" alt="Baseline Pi0.5 insertion failure" width="100%" /></td>
-    <td><img src="assets/demo_pirlt_success.gif" alt="Pi-RLT two-stage RL success" width="100%" /></td>
-    <td><img src="assets/demo_dagger_success.gif" alt="HG-DAgger full-parameter SFT success" width="100%" /></td>
-  </tr>
-  <tr>
-    <td><em>Misaligned yaw leaves the block stuck on the hole rim without inserting (pure 10-step / 50h VLA).</em></td>
-    <td><em>Stage 1 VLA approaches; Stage 2 RLT-AC (10-step / 10h) refines contact-rich insertion.</em></td>
-    <td><em>3.35B full-parameter HG-DAgger SFT (Scheme A, Ep 3) clears both blocks smoothly in one pass.</em></td>
-  </tr>
-</table>
+### 1. The Problem: Baseline Pi0.5 VLA Failures (Before Post-Training)
+
+<div align="center">
+  <img src="assets/demo_baseline_3view_fail.webp" alt="Baseline Pi0.5 3-view insertion failure (2x)" width="96%" />
+  <p><em>3-view real-robot rollout (2x speed): Base Pi0.5 (10-step / 50h) approaches the box but leaves the block misaligned and stuck on the aperture rim.</em></p>
+</div>
+
+<details open>
+<summary><strong>▶ All 3 Typical Baseline Failure Modes (Front + Wrist Compilation, 3x)</strong></summary>
+<div align="center">
+  <img src="assets/demo_baseline_3failures.webp" alt="Baseline Pi0.5 3 typical failure cases" width="96%" />
+  <p><em>Three consecutive failure patterns: (1) misaligned rim drop, (2) yaw rotation error stuck on rim, and (3) skewed aperture jam.</em></p>
+</div>
+</details>
+
+### 2. Solution A: Pi-RLT Online RL ([`pi-rlt` branch](https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/pi-rlt))
+
+<div align="center">
+  <img src="assets/demo_pirlt_3view_success.webp" alt="Pi-RLT 3-view real-robot insertion success (2.5x)" width="96%" />
+  <p><em>3-view full rollout (2.5x speed): Stage 1 VLA grasps and approaches (<code>[s]</code>), then Stage 2 RLT-AC (<code>10-step / 10h</code>) activates near the aperture for fine contact-rich insertion.</em></p>
+</div>
+
+<details open>
+<summary><strong>▶ All 3 Pi-RLT Complete Rollout Successes (Front + Wrist Compilation)</strong></summary>
+<div align="center">
+  <img src="assets/demo_pirlt_3successes.webp" alt="Pi-RLT 3 complete rollout successes" width="96%" />
+  <p><em>Three complete start-to-finish trajectories (VLA coarse approach &rarr; Stage 2 RL precision insertion).</em></p>
+</div>
+</details>
+
+### 3. Solution B: Full-Parameter HG-DAgger ([`dagger` branch](https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/dagger), Best End-to-End Fluency)
+
+<div align="center">
+  <img src="assets/demo_dagger_3view_demo1.webp" alt="HG-DAgger Scheme A Ep 3 Demo 1 (2x)" width="96%" />
+  <p><em><strong>Demo 1 (2x speed)</strong>: 3.35B full-parameter HG-DAgger SFT (Scheme A, Ep 3, <code>10-step / 50h</code>) grasps and inserts both blocks cleanly in one pass with zero human intervention.</em></p>
+</div>
+
+<details open>
+<summary><strong>▶ Additional HG-DAgger 3-View Demos (Demo 2 &amp; Demo 3)</strong></summary>
+<div align="center">
+  <img src="assets/demo_dagger_3view_demo2.webp" alt="HG-DAgger Scheme A Ep 3 Demo 2 (2.5x)" width="96%" />
+  <p><em><strong>Demo 2 (2.5x speed)</strong>: Autonomous multi-block insertion with self-correction under shifted initial placement.</em></p>
+  <img src="assets/demo_dagger_3view_demo3.webp" alt="HG-DAgger Scheme A Ep 3 Demo 3 (2x)" width="96%" />
+  <p><em><strong>Demo 3 (2x speed)</strong>: Clean single-pass grasping and insertion across randomized desktop poses.</em></p>
+</div>
+</details>
+
+---
 
 <a id="branches"></a>
 ## 🌿 Repository Branches
@@ -61,40 +92,61 @@ Base SFT Pi0.5 (`ckpt_openpi_29999`) grasps blocks reliably but frequently misse
 | Branch | Scope | Training Method | Recommended Use |
 | :--- | :--- | :--- | :--- |
 | **`main`** *(current)* | Unified landing portal &amp; shared deployment runtime (`piper_rlt`) | Serves any Base, Pi-RLT, or DAgger checkpoint | Production multi-GPU inference + AgileX Piper control |
-| [**`pi-rlt`**](https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/pi-rlt) | Complete Pi-RLT Stage 1 + Stage 2 Offline/Online RL + deployment | Frozen Pi0.5 + `RLTTokenTransformer` + 8.6 MB Stage 2 Actor-Critic | Fast online RL adaptation on 3090 + edge teleop |
+| [**`pi-rlt`**](https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/pi-rlt) | Complete Pi-RLT Stage 1 + Stage 2 Offline/Online RL + deployment | Frozen Pi0.5 + `RLTTokenTransformer` + ~2M Stage 2 Actor-Critic | Fast online RL adaptation on consumer GPUs (RTX 3090) |
 | [**`dagger`**](https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/dagger) | Complete full-parameter DAgger SFT + live monitor + deployment | Scheme A (pure-human HG-DAgger) &amp; Scheme B (50:50 IWR+SiriuS) | Highest real-robot fluency &amp; zero-intervention insertion |
 
-<a id="benchmarks"></a>
-## 📊 Verified Real-Robot &amp; Offline Results
+---
+
+<a id="results"></a>
+## 📊 Experimental Results
+
+### Key Findings
+
+- **3.3&times; Finer Physical Insertion Control (Pi-RLT)**: Switching to `tight_10step` normalization and scaling from 144 to 312 real-robot trajectories reduces physical human-intervention joint MAE (`HUM_J`) by **70.2%** (`1.846° → 0.551°`), driving real-robot online success rate from **80.6% &rarr; 92.9%** and zero-intervention autonomous success rate from **14.6% &rarr; 33.3%** (**42.9%** peak).
+- **Pure-Human Data Beats Mixed Auto-Rollouts (HG-DAgger)**: Across full-parameter 3.35B A100 fine-tuning, **Scheme A (100% pure-human HG-DAgger)** converges to lower flow-matching EMA loss at every epoch (`0.00108` vs `0.00118` at Ep 3) in **16% fewer gradient steps** (`5,301` vs `6,318`), achieving the cleanest single-pass insertions on hardware.
+- **Sub-152 ms Real-Time Serving Across All Paradigms**: One unified CUDA-Graph multi-GPU server runs Base VLA, 3.35B DAgger (`150.1 ms`), 5-step RL (`133.3 ms`), and 10-step RL (`151.5 ms`) at `9.42 GB` VRAM/GPU — comfortably under the `333 ms` (10-step @ 30 Hz) real-time budget, with `137.5 ms` atomic 3-GPU hot-reload.
 
 <div align="center">
-  <img src="assets/benchmark_overview.png" alt="Pi-RLT and DAgger quantitative overview" width="96%" />
-  <p><em>(a) Stage 2 physical joint MAE on held-out human interventions (deg, lower is better); (b) 159-round real-robot online RL progression over 312 episodes; (c) Effective frame pools for full-parameter DAgger SFT (Scheme A vs Scheme B).</em></p>
+  <img src="assets/benchmark_overview.png" alt="Unified 4-panel quantitative benchmark overview" width="100%" />
+  <p><em>(a) Pi-RLT Stage 2 physical joint MAE reduction (-70.2%); (b) 159-round real-robot online RL success progression across 312 episodes; (c) Full-parameter DAgger A100 convergence comparing Scheme A (pure human) vs Scheme B (50:50); (d) RTX 3090 inference and multi-GPU hot-reload latencies against the 333 ms real-time budget.</em></p>
 </div>
 
-### Method Comparison Summary
+### 1. End-to-End Post-Training Comparison
 
-| Dimension | Baseline Pi0.5 SFT | Pi-RLT (`pi-rlt` branch) | HG-DAgger / IWR+SiriuS (`dagger` branch) |
-| :--- | :--- | :--- | :--- |
-| **Trainable Parameters** | 3.35B (60 demos) | Stage 1: 746.8M RLT Token; Stage 2: ~2M MLP | 3.35B full parameters (`use_rlt=False, is_lora=False`) |
-| **Training Data** | 60 demos (`65,401` frames) | 312 real-robot insertion episodes (`58,995` transitions) | 377 episodes (`113,065` pure-human / `134,729` 50:50) |
-| **Inference Denoising / Horizon** | `10` steps / `50` steps (1.67s) | `[s]` `10`s/`50`h &rarr; `[b]`/`[n]` `5`s or `10`s / `10`h | `10` steps / `50` steps (1.67s, `stage2_checkpoint: null`) |
-| **RTX 3090 Latency (CUDA Graph)** | ~151 ms (`9.42 GB` VRAM/GPU) | ~134 ms (`5`-step) / ~152 ms (`10`-step) | ~150 ms (`9.42 GB` VRAM/GPU) |
-| **Key Strength** | Fast coarse reach &amp; grasp | Online adaptation (`80.6% -> 92.9%` SR, `137.5 ms` hot-reload) | End-to-end visual+action correction, cleanest full-rollout insertion |
+| Method | Trainable Params | Training Data | Inference Budget (`RTX 3090`) | Quantitative Gain / Hardware Behavior |
+| :--- | :--- | :--- | :--- | :--- |
+| **Baseline Pi0.5 SFT** | 3.35B *(frozen)* | 60 demos (`65.4k` frames) | `10s / 50h` &bull; `151.3 ms` | Reliable reach &amp; grasp; frequently stalls on millimeter aperture rims |
+| **Pi-RLT** ([`pi-rlt`](https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/pi-rlt)) | Stage 1: `746.8M`<br/>Stage 2: `~2M` MLP | 312 insertion eps<br/>(`58,995` transitions) | `[s]` `10s/50h` &rarr; `[b]` `5s` or `10s / 10h`<br/>`133.3–151.5 ms` (`137.5 ms` reload) | **`HUM_J` `1.846° → 0.551°` (-70.2%)**; online SR **`80.6% → 92.9%`**, auto SR **`14.6% → 42.9%`** peak |
+| **HG-DAgger** ([`dagger`](https://github.com/LiuAnclouds/Pi05-SFT-Block/tree/dagger)) | **3.35B full params**<br/>(`use_rlt=False`) | 377 eps &rarr; `113.1k` pure human *(Scheme A)* | `10s / 50h` (`stage2: null`)<br/>`150.1 ms` (`9.42 GB` VRAM) | **Ep 3 EMA loss `0.00108`** (`5,301` steps); cleanest single-pass grasp + insertion with zero takeover |
+
+### 2. Full-Parameter DAgger Convergence (Real A100-80GB Checkpoints, `gbs=64`)
+
+| Scheme | Effective Pool | Epoch 1 (`loss_ema` / step) | Epoch 2 (`loss_ema` / step) | Epoch 3 (`loss_ema` / step) | Real-Robot Verdict |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Scheme A — HG-DAgger *(Pure Human)*** | `113,065` | `0.00177` (`1,767`) | `0.00133` (`3,534`) | **`0.00108`** (`5,301`) | **Best** — cleanest alignment &amp; single-pass insertion |
+| **Scheme B — IWR + SiriuS *(50:50)*** | `134,729` | `0.00198` (`2,106`) | `0.00138` (`4,212`) | `0.00118` (`6,318`) | Solid, slower convergence and slightly less decisive |
+
+### 3. Pi-RLT Real-Robot Online RL Summary (312 Episodes, 159 Rounds)
+
+| Stage | Episodes | Total Success Rate | Zero-Intervention Auto SR | Intervention Frame Ratio | Mean Insertion Time |
+| :--- | :---: | ---: | ---: | ---: | ---: |
+| Offline Pool (`Ep 000–143`) | 144 | 80.6% (116/144) | 14.6% (21/144) | 51.4% | 14.3 s |
+| Online RL (`Ep 144–311`, 159 rounds) | 168 | **92.9%** (156/168) | **33.3%** *(peak 42.9%)* | **38.7%** | **11.2 s** |
+
+---
 
 ## ✨ Highlights
 
-- **Zero-Overhead Multi-GPU Serving**: Isolated per-GPU worker processes with `torch.compile(mode="reduce-overhead")`, serving 10-step pure VLA / DAgger (~150 ms on RTX 3090) and 5-step / 10-step Stage 2 RL with per-request hot-switching and atomic `piper-rlt-reload` (~138 ms across 3 GPUs).
-- **Safe AgileX Piper Teleoperation (`0xFA <-> 0xFC`)**: Operator-gated CAN mode transitions, monotonic freshness guards, first-frame takeover gap interlock (`<= 15.0°`), 30 Hz joint delta clamping (`1.5°/step`), and crash-safe PyAV H.264 recording.
-- **Portable, Reproducible Architecture**: Shallow layered DAG (`config -> common -> {transport, models} -> {server, client}`), zero shell wrapper scripts, self-documented YAML configs, and clean English leveled colored logging on `stderr`.
-- **Two Complete Post-Training Pipelines**: Switch between `pi-rlt` and `dagger` branches for reproducible training configs, strict data-pool unit tests, and Hugging Face checkpoint registries.
+- **Unified Multi-GPU Serving &amp; Hot-Reload**: One server runs Base Pi0.5, 3.35B full-parameter DAgger (`~150 ms` on RTX 3090), and Stage 2 Pi-RLT (`~134 ms` 5-step / `~152 ms` 10-step) with per-request step hot-switching and `137.5 ms` atomic 3-GPU weight updates.
+- **Reproducible, Portable Architecture**: Shallow layered package structure (`config -> common -> {transport, models} -> {server, client}`), zero opaque shell wrappers, self-documented YAML configs, and structured English leveled console logging.
+- **Two Complete Post-Training Codebases**: Check out `pi-rlt` for Stage 1/Stage 2 offline &amp; online RL on RTX 3090, or `dagger` for full-parameter 3.35B HG-DAgger / IWR+SiriuS fine-tuning with strict `H=50` filtering and live TUI monitoring.
 
 <a id="architecture"></a>
 ## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
-    Edge["Edge Host (OrangePi ARM64)<br/>30 Hz Piper Control + Dual Cameras + Web UI"] -->|"MessagePack / WebSocket<br/>(SSH Reverse Tunnel)"| Server["Multi-GPU Server (3x RTX 3090)<br/>Frozen/DAgger Pi0.5 + Optional Stage 2 RL"]
+    Edge["Edge Host (OrangePi ARM64)<br/>30 Hz Piper Control + Dual Cameras + Web UI"] -->|"MessagePack / WebSocket<br/>(SSH Reverse Tunnel)"| Server["Multi-GPU Server (3x RTX 3090)<br/>Base/DAgger Pi0.5 + Optional Stage 2 RL"]
     Server -->|"50x7 Action Chunk"| Edge
     Edge -->|"30 Hz Episodes (Parquet + H.264)"| Post["Post-Training Branches<br/>pi-rlt (Stage 1/2 Online RL) | dagger (Full-Param SFT)"]
     Post -->|"Checkpoints / Atomic Hot-Reload"| Server
@@ -103,26 +155,26 @@ flowchart LR
 <a id="installation"></a>
 ## 📦 Installation
 
-Prerequisites: Linux (Ubuntu 20.04/22.04+), Python 3.10+, CUDA 12.x (GPU host), SocketCAN + V4L2 UVC cameras (edge host).
+Prerequisites: Linux (Ubuntu 20.04/22.04+), Python 3.10+, CUDA 12.x (GPU host), SocketCAN + V4L2 cameras (edge robot host).
 
 ```console
 $ git clone https://github.com/LiuAnclouds/Pi05-SFT-Block.git
 $ cd Pi05-SFT-Block
 $ python3 -m venv .venv
 $ source .venv/bin/activate
-$ pip install -e ".[server]"   # GPU inference host (or ".[client]" on edge robot host, ".[dev]" for tests)
+$ pip install -e ".[server]"   # GPU inference host (or ".[client]" on robot edge host, ".[dev]" for CPU tests)
 $ piper-rlt-reload --help
 usage: piper-rlt-reload [-h] --checkpoint CHECKPOINT [--url URL] [--timeout TIMEOUT] [--log-level LOG_LEVEL] [--version]
 ```
 
-> Install OpenPI / RLinf and the AgileX Piper hardware driver (`piper_sdk` + camera adapter) in their respective host environments before launching live hardware inference. All CPU unit tests run directly with `pip install -e ".[dev]"` and `pytest`.
+> Install OpenPI / RLinf and the AgileX Piper hardware driver (`piper_sdk`) in their respective host environments before live robot runs. CPU unit tests run directly with `pip install -e ".[dev]"` and `pytest`.
 
 <a id="quick-start"></a>
 ## 🚀 Quick Start
 
 ### 1. Start the Multi-GPU Inference Server (GPU Host)
 
-Edit `configs/server.yaml` with your checkpoint paths (set `stage2_checkpoint: null` for Base Pi0.5 or DAgger checkpoints, or point to a `.pt` checkpoint for Pi-RLT):
+Edit `configs/server.yaml` (`stage2_checkpoint: null` for Base Pi0.5 or DAgger, or a `.pt` path for Pi-RLT):
 
 ```console
 $ piper-rlt-server --config configs/server.yaml
@@ -132,20 +184,18 @@ $ piper-rlt-server --config configs/server.yaml
 
 ### 2. Start the AgileX Piper Edge Client (Robot Host)
 
-Forward the server port over SSH (`ssh -NT -R 127.0.0.1:8001:127.0.0.1:8010 <edge-host>`), then launch the client directly:
+Forward the server port over SSH (`ssh -NT -R 127.0.0.1:8001:127.0.0.1:8010 <edge-host>`), then launch the client:
 
 ```console
 $ piper-rlt-client --config configs/client.yaml --enable-teacher --auto-align-teacher
 19:13:24 | OK       | client     | Web UI ready | http://192.168.1.50:8080
-19:13:25 | OK       | client     | Follower enabled (can-l-student) | gripper=0.7mm
-19:13:25 | OK       | client     | IDLE    | Ready (saved=0, ok=0, fail=0) | [v] VLA Record (from f0) | [s] Pure Demo (no save) | [b] RL Record | [r] Home | [q] Quit
+19:13:25 | OK       | client     | IDLE    | Ready (saved=0, ok=0, fail=0) | [v] VLA Record | [s] Pure Demo | [b] RL Record | [r] Home | [q] Quit
 ```
 
 ### 3. Atomically Hot-Reload Stage 2 Weights (Optional, Pi-RLT)
 
 ```console
 $ piper-rlt-reload --checkpoint ./checkpoints/stage2_latest.pt --url ws://127.0.0.1:8010
-14:22:01 | INFO     | reload     | Connecting to inference server at ws://127.0.0.1:8010
 14:22:01 | OK       | reload     | Reloaded Stage 2 checkpoint (version=12, total_ms=137.5)
 {"ok": true, "stage2_version": 12, "total_ms": 137.5, "stage2_ckpt": "./checkpoints/stage2_latest.pt"}
 ```
@@ -154,7 +204,7 @@ $ piper-rlt-reload --checkpoint ./checkpoints/stage2_latest.pt --url ws://127.0.
 
 ```console
 $ pytest
-26 passed in 7.86s
+26 passed in 8.90s
 ```
 
 ## ⚙️ Configuration Reference
@@ -167,10 +217,9 @@ $ pytest
 | `devices` | `auto` | Comma-separated CUDA GPU IDs (e.g. `0,1,2`) or `auto` |
 | `stage1_checkpoint` | `./checkpoints/stage1_actor` | Path to Base Pi0.5, DAgger, or Pi-RLT Stage 1 checkpoint directory |
 | `norm_stats_path` | `./checkpoints/norm_stats.json` | OpenPI `norm_stats.json` path (shared across all checkpoints) |
-| `stage2_checkpoint` | `null` | Path to Stage 2 `.pt` checkpoint (`null` runs pure VLA / DAgger) |
-| `stage1_num_steps` | `10` | Flow-matching denoising steps for pure VLA / DAgger (`rlt_switch=False`) |
-| `stage2_num_steps` | `5` | Flow-matching denoising steps for Stage 2 RL (`rlt_switch=True`) |
-| `exec_horizon` | `10` | Action steps executed per Stage 2 RL inference chunk |
+| `stage2_checkpoint` | `null` | Stage 2 `.pt` path (`null` serves pure VLA / DAgger) |
+| `stage1_num_steps` / `stage2_num_steps` | `10` / `5` | Denoising steps for pure VLA/DAgger vs Stage 2 RL |
+| `exec_horizon` | `10` | Stage 2 RL action steps executed per inference chunk |
 
 ### `configs/client.yaml`
 
@@ -187,24 +236,17 @@ $ pytest
 
 Large model weights and raw LeRobot v2.1 archives are excluded from Git and packaged for Hugging Face Hub hosting:
 
-### Model Checkpoints
-
-| Artifact | Branch | Precision / Format | Size | Key Notes |
-| :--- | :--- | :--- | ---: | :--- |
+| Artifact | Branch | Format | Size | Key Notes |
+| :--- | :---: | :--- | ---: | :--- |
 | `base_pi05_29999_bf16` | `main` | BF16 `safetensors` | 6.47 GB | Base Pi0.5 SFT (`step 29,999`, 60 demos) |
-| `rlt_stage1_global_step_5110` | `pi-rlt` | FSDP actor dir | 9.25 GB | Frozen Pi0.5 + trained `RLTTokenTransformer` (`z_dim=2048`) |
+| `rlt_stage1_global_step_5110` | `pi-rlt` | FSDP actor dir | 9.25 GB | Frozen Pi0.5 + Stage 1 `RLTTokenTransformer` (`z_dim=2048`) |
 | `rlt_stage2_online_ep312_5s10h.pt` | `pi-rlt` | PyTorch `.pt` | 7.9 MB | 159-round online RL (`5`-step / `10`h, `tight_10step`) |
-| `rlt_stage2_s10_E1_10s10h.pt` | `pi-rlt` | PyTorch `.pt` | 15.8 MB | 312-ep offline RL (`10`-step / `10`h, `tight_10step`) |
+| `rlt_stage2_s10_E1_10s10h.pt` | `pi-rlt` | PyTorch `.pt` | 15.8 MB | 312-ep offline RL (`10`-step / `10`h, `tight_10step`, demo weight) |
 | `rlt_stage2_vla_10s30h_init.pt` | `pi-rlt` | PyTorch `.pt` | 8.6 MB | Offline RL (`10`-step / `30`h, `legacy_50step`) |
-| `dagger_schemeA_ep{1,2,3}` | `dagger` | Mixed-ref `safetensors` | 6.47 GB ea. | Classic HG-DAgger (pure human, **Ep 3 recommended**) |
+| **`dagger_schemeA_ep{1,2,3}`** | `dagger` | Mixed-ref `safetensors` | 6.47 GB ea. | Classic HG-DAgger (pure human, **Ep 3 recommended**) |
 | `dagger_schemeB_ep{1,2,3}` | `dagger` | Mixed-ref `safetensors` | 6.47 GB ea. | IWR + SiriuS (50:50 stratified) |
-
-### Datasets (LeRobot v2.1)
-
-| Dataset Archive | Episodes | Frames | Size | Used By |
-| :--- | ---: | ---: | ---: | :--- |
-| `piper_shape_sorting_combined_openpi_v21.tar` | 60 | 65,401 | 0.97 GB | Base SFT &amp; Pi-RLT Stage 1 |
-| `piper_shape_sorting_dagger_v21.tar` (+ `dagger_source_manifest.json`) | 377 | 177,421 | 5.41 GB | DAgger Scheme A (`113,065` eff.) &amp; Scheme B (`134,729` eff.) |
+| `piper_shape_sorting_combined_openpi_v21.tar` | `pi-rlt` | LeRobot v2.1 | 0.97 GB | 60 base demos (`65,401` frames) |
+| `piper_shape_sorting_dagger_v21.tar` | `dagger` | LeRobot v2.1 | 5.41 GB | 377 mixed eps (`177,421` frames) + `dagger_source_manifest.json` |
 
 ## 📄 Changelog &amp; License
 
