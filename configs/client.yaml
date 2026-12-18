@@ -1,0 +1,66 @@
+# Default AgileX Piper edge rollout & teleoperation client configuration
+
+# Server & Output ----------------------------------------------------------------------
+server_url: "ws://127.0.0.1:8001"    # (str) WebSocket URL of inference server (or SSH tunnel endpoint)
+recv_timeout_s: 5.0                  # (float) per-request WebSocket receive timeout in seconds
+output_dir: "./outputs/collected_data"  # (str) output directory for recorded episodes
+prompt: "Pick up the block and insert it into the hole of the matching shape."  # (str) task language instruction
+
+# Locked Rollout & Safety Parameters ---------------------------------------------------
+stage1_num_steps: 10                 # (int) denoising steps for pure VLA / DAgger ([s]/[v], locked: 10)
+stage1_exec_horizon: 50              # (int) executed steps per pure VLA chunk at 30 Hz (locked: 50 = 1.67s)
+stage2_num_steps: null               # (int|null) Stage 2 RL denoising steps override (null uses server default)
+exec_horizon: 10                     # (int) executed steps per Stage 2 RL chunk at 30 Hz (locked: 10 = 0.33s)
+max_step_deg: 1.5                    # (float) per-tick joint delta clamp in degrees during AI execution
+policy_image_max_side: 224           # (int) max image dimension sent to GPU server
+policy_jpeg_quality: 85              # (int) JPEG quality (1-100) for network transport
+opencv_threads: 1                    # (int) OpenCV worker thread cap on edge host
+
+# Hardware & CAN Interfaces ------------------------------------------------------------
+can_interface: "can-l-student"       # (str) follower (execution) arm SocketCAN interface
+teacher_can_interface: "can-l-teacher"  # (str) leader (teleop) arm SocketCAN interface
+data_timeout_s: 1.0                  # (float) hardware state read timeout in seconds
+
+joint_limits_deg_mm:                 # (list[list[float]]) 7-DoF soft limits: J1..J6 (deg) + gripper (mm)
+  - [-150.0, 150.0]
+  - [0.0, 180.0]
+  - [-170.0, 0.0]
+  - [-100.0, 100.0]
+  - [-70.0, 70.0]
+  - [-120.0, 120.0]
+  - [0.0, 100.0]
+
+safety:
+  return_home_deg_s: 25.0            # (float) smooth return-home joint speed limit (deg/s)
+  return_home_gripper_m_s: 0.04      # (float) smooth return-home gripper speed limit (m/s)
+  max_takeover_gap_deg: 15.0         # (float) max leader-follower first-frame takeover gap (deg)
+
+teleop:
+  control_mode: "move_js"            # (str) leader-follower control mode
+  gripper_effort: 1000               # (int) gripper effort limit
+
+# Cameras & Video Encoding -------------------------------------------------------------
+cameras:
+  front: "/dev/video0"               # (str) overhead front camera V4L2 device path or by-id symlink
+  wrist: "/dev/video2"               # (str) eye-in-hand wrist camera V4L2 device path or by-id symlink
+
+camera:
+  width: 640                         # (int) capture width in pixels
+  height: 480                        # (int) capture height in pixels
+  fps: 30                            # (int) target control & capture frame rate (Hz)
+  fourcc: "MJPG"                     # (str) V4L2 pixel format
+  buffers: 4                         # (int) V4L2 ring buffer count
+  jpeg_quality: 85                   # (int) snapshot JPEG compression quality
+  exposure_auto_priority: 0          # (int) disable variable-FPS auto exposure slowdown
+
+video_encoding:
+  codec: "h264"                      # (str) recorded episode video codec
+  crf: 18                            # (int) H.264 constant rate factor (lower is sharper)
+  preset: "veryfast"                 # (str) libx264 encoder speed preset
+  gop: 2                             # (int) keyframe interval
+
+# Web Monitoring Console ---------------------------------------------------------------
+web_ui:
+  enabled: true                      # (bool) enable local Flask telemetry & MJPEG dashboard
+  host: "0.0.0.0"                    # (str) Web UI bind host
+  port: 8080                         # (int) Web UI HTTP port

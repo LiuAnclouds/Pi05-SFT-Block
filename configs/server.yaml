@@ -1,0 +1,26 @@
+# Default multi-GPU inference server configuration (override via --config or PIPER_RLT_* env vars)
+
+# Network & Compute --------------------------------------------------------------------
+host: "127.0.0.1"                    # (str) WebSocket bind host address
+port: 8010                           # (int) WebSocket bind TCP port
+devices: "auto"                      # (str) GPU list (e.g. "0,1,2") or "auto"
+min_free_gb: 14.0                    # (float) minimum free VRAM (GiB) per GPU when devices="auto"
+compile_mode: "reduce-overhead"      # (str) torch.compile mode: none | default | hybrid | reduce-overhead
+
+# Checkpoints & Policy -----------------------------------------------------------------
+stage1_checkpoint: "./checkpoints/stage1_actor"           # (str) Pi0.5 base/DAgger/Stage-1 actor directory
+norm_stats_path: "./checkpoints/norm_stats.json"          # (str) OpenPI norm_stats.json path
+stage2_checkpoint: null                                   # (str|null) Stage 2 RLT .pt checkpoint (null for pure VLA / DAgger)
+config_name: "pi05_piper_shape_sorting"                   # (str) OpenPI model configuration identifier
+default_prompt: "Pick up the block and insert it into the hole of the matching shape."  # (str) fallback language prompt
+allow_stage1_mismatch: false                              # (bool) allow Stage 2 ckpt trained on a different Stage 1 path
+
+# Inference Horizons & Denoising -------------------------------------------------------
+stage1_num_steps: 10                 # (int) flow-matching denoising steps for pure Stage 1 VLA / DAgger (locked: 10)
+stage2_num_steps: 5                  # (int) flow-matching denoising steps when Stage 2 RL is active (locked: 5 or 10)
+exec_horizon: 10                     # (int) action chunk length for Stage 2 RL (locked: 10)
+
+# Runtime Directories ------------------------------------------------------------------
+save_dir: "./runtime/stage2_data"           # (str) optional server-side replay snapshot directory
+log_dir: "./runtime/logs"                   # (str) server logs and readiness metadata directory
+compile_cache_dir: "./runtime/compile_cache" # (str) TorchInductor FX graph cache directory

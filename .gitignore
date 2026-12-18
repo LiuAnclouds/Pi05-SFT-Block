@@ -1,0 +1,46 @@
+# Python & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Local secrets & host-specific configs
+.env
+.env.*
+configs/*.local.yaml
+configs/*.local.json
+
+# Large model weights, archives, and datasets (hosted on Hugging Face)
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.onnx
+*.tar
+*.tar.gz
+*.zip
+checkpoints/
+datasets/
+collected_data/
+collected_data_*/
+
+# Runtime outputs, logs, caches, and raw recordings
+runtime/
+outputs/
+logs/
+*.log
+*.mjpgbin
+*.parquet
+demos/
+torch_compile_cache/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pi05-sft-block"
+version = "1.0.0"
+description = "Real-world Pi0.5 post-training (Pi-RLT & HG-DAgger) and multi-GPU deployment for AgileX Piper shape sorting."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "opencv-python-headless>=4.8",
+    "pyyaml>=6.0",
+    "msgpack>=1.0",
+    "websockets>=12.0",
+]
+
+[project.optional-dependencies]
+server = [
+    "torch>=2.3",
+    "omegaconf>=2.3",
+]
+client = [
+    "flask>=3.0",
+    "pyarrow>=15.0",
+    "av>=12.0",
+]
+dev = [
+    "pytest>=8.0",
+    "matplotlib>=3.8",
+]
+
+[project.scripts]
+piper-rlt-server = "piper_rlt.server.cli:main"
+piper-rlt-client = "piper_rlt.client.cli:main"
+piper-rlt-reload = "piper_rlt.server.reload_cli:main"
+
+[tool.setuptools.packages.find]
+include = ["piper_rlt*"]
+
+[tool.setuptools.package-data]
+"piper_rlt.client" = ["web/templates/*.html", "web/static/*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"

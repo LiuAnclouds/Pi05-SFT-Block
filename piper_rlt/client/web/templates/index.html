@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN" data-phase="idle" data-crit="off" data-teacher="0xFC">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pi-RLT 实时控制台</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="topbar-left">
+      <span class="status-dot" aria-hidden="true"></span>
+      <h1>Pi-RLT 实时控制台</h1>
+      <span class="divider-v" aria-hidden="true"></span>
+      <span id="phase-text" class="phase-readout">待机就绪</span>
+    </div>
+
+    <div class="topbar-right num">
+      <span id="model-meta" class="meta-item">pi05_piper_shape_sorting · global_step_5110</span>
+      <span class="divider-v" aria-hidden="true"></span>
+      <span id="ep-title" class="ep-tag">EP 00</span>
+    </div>
+  </header>
+
+  <main class="workbench">
+    <!-- Left Primary Stage: True 4:3 Stereo Vision + Complete 7-DOF Joint Alignment -->
+    <section class="col-main">
+      <div class="cam-pair" aria-label="双目实时画面">
+        {% for role, title in roles.items() %}
+        <figure class="surface cam-unit">
+          <div class="cam-frame">
+            <img id="image-{{ role }}" class="cam-img" src="/video/{{ role }}" alt="{{ title }}">
+            <div id="ph-{{ role }}" class="cam-empty">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                <circle cx="12" cy="13" r="4"/>
+              </svg>
+              <span>等待实时相机流</span>
+            </div>
+          </div>
+          <figcaption class="cam-bar">
+            <span class="cam-label">{{ title.split(' ')[0] }}</span>
+            <span id="rate-{{ role }}" class="cam-fps num">-- FPS</span>
+          </figcaption>
+        </figure>
+        {% endfor %}
+      </div>
+
+      <section class="surface align-sheet" aria-label="主从臂关节对齐">
+        <div class="sheet-head">
+          <h2>主从臂关节对齐</h2>
+          <div class="sheet-summary num">
+            <span id="align-max">最大偏差 --°</span>
+            <span class="sep-slash">/</span>
+            <span id="align-grip">夹爪差 --mm</span>
+            <span class="sep-slash">/</span>
+            <span id="align-gate" class="gate-text">无角度限制</span>
+          </div>
+        </div>
+
+        <div class="joint-header" aria-hidden="true">
+          <span>关节</span>
+          <span>主臂</span>
+          <span>从臂</span>
+          <span>实时偏差参考</span>
+          <span class="text-right">误差</span>
+        </div>
+
+        <div id="align-rows" class="joint-body" role="list"></div>
+      </section>
+    </section>
+
+    <!-- Right Saturated Pragmatic Control Column -->
+    <aside class="col-side">
+      <!-- 1. Primary Metrics + Live Episode Composition Bar -->
+      <section class="surface stats-card" aria-label="采样统计与构成">
+        <div class="kpi-strip">
+          <div class="kpi-cell">
+            <span class="kpi-name">本条录帧</span>
+            <strong id="kpi-frames" class="kpi-num num">0</strong>
+            <span id="kpi-elapsed" class="kpi-sub num">0.0 s</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-name">关键段 [B]</span>
+            <strong id="kpi-crit" class="kpi-num num">--</strong>
+            <span id="kpi-crit-state" class="kpi-sub">未打标</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-name">本地已存</span>
+            <strong id="kpi-saved" class="kpi-num num">0</strong>
+            <span id="kpi-okfail" class="kpi-sub num">成 0 · 败 0</span>
+          </div>
+        </div>
+
+        <div class="comp-block">
+          <div class="comp-head num">
+            <span>本条数据构成</span>
+            <span id="comp-detail" class="comp-legend">AI 0 · 关键段 0 · 示教 0</span>
+          </div>
+          <div class="comp-bar" aria-label="帧构成比例">
+            <div id="seg-pre" class="comp-seg seg-pre" style="width:0%"></div>
+            <div id="seg-crit" class="comp-seg seg-crit" style="width:0%"></div>
+            <div id="seg-int" class="comp-seg seg-int" style="width:0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Dedicated Master Arm Hardware Mode Switch (0xFC <-> 0xFA) -->
+      <section class="surface teacher-card" aria-label="主臂状态与模式切换">
+        <div class="sheet-head">
+          <h2>主臂模式切换</h2>
+          <span id="teacher-status" class="sheet-summary num">0xFC 从臂锁稳 · 待命</span>
+        </div>
+
+        <div class="teacher-grid">
+          <button id="btn-a" class="hw-mode-btn" data-key="a" type="button" {% if not enable_teacher %}disabled{% endif %}>
+            <div class="hw-btn-top">
+              <span class="key-mark">A</span>
+              <span class="hw-code num">0xFC</span>
+            </div>
+            <strong class="hw-btn-title">从臂对齐锁稳</strong>
+          </button>
+
+          <button id="btn-t" class="hw-mode-btn" data-key="t" type="button" {% if not enable_teacher %}disabled{% endif %}>
+            <div class="hw-btn-top">
+              <span class="key-mark">T</span>
+              <span class="hw-code num">0xFA</span>
+            </div>
+            <strong class="hw-btn-title">主臂示教跟随</strong>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Rollout Flow, [B] Switch, Save & Runtime Telemetry -->
+      <section class="surface flow-card" aria-label="采集流程与存盘">
+        <div class="sheet-head">
+          <h2>采集与存盘</h2>
+          <span id="policy-readout" class="sheet-summary num">stage1_vla · CHK 000</span>
+        </div>
+
+        <div class="flow-row">
+          <button id="btn-s" class="ctrl-btn" data-key="s" type="button">
+            <span class="key-mark">S</span>
+            <span id="label-s" class="ctrl-title">AI 运行</span>
+          </button>
+          <button id="btn-p" class="ctrl-btn" data-key="space" type="button">
+            <span class="key-mark">Space</span>
+            <span class="ctrl-title">原地暂停</span>
+          </button>
+        </div>
+
+        <button id="btn-v" class="crit-bar" data-key="v" type="button" role="switch" aria-checked="false">
+          <span class="crit-left">
+            <span class="key-mark">V</span>
+            <span class="ctrl-title">纯 VLA 采集（从第 0 帧录 · 不切 RL）</span>
+          </span>
+          <span class="crit-right">
+            <span id="vla-rec-badge" class="num">未激活</span>
+            <span class="switch-pill" aria-hidden="true"><span class="switch-knob"></span></span>
+          </span>
+        </button>
+
+        <button id="btn-b" class="crit-bar" data-key="b" type="button" role="switch" aria-checked="false">
+          <span class="crit-left">
+            <span class="key-mark">B</span>
+            <span class="ctrl-title">RL 采集 / 关键段打标（切 RL + 录帧）</span>
+          </span>
+          <span class="crit-right">
+            <span id="crit-badge" class="num">未激活</span>
+            <span class="switch-pill" aria-hidden="true"><span class="switch-knob"></span></span>
+          </span>
+        </button>
+
+        <button id="btn-n" class="crit-bar rl-eval-bar" data-key="n" type="button" role="switch" aria-checked="false">
+          <span class="crit-left">
+            <span class="key-mark">N</span>
+            <span class="ctrl-title">RL 纯测试（切 Stage 2 · 不录帧）</span>
+          </span>
+          <span class="crit-right">
+            <span id="eval-badge" class="num">关闭</span>
+            <span class="switch-pill" aria-hidden="true"><span class="switch-knob"></span></span>
+          </span>
+        </button>
+
+        <div class="save-row">
+          <button id="btn-c" class="save-btn save-ok" data-key="c" type="button">
+            <span class="key-mark">C</span>
+            <span>成功存盘</span>
+          </button>
+          <button id="btn-f" class="save-btn save-fail" data-key="f" type="button">
+            <span class="key-mark">F</span>
+            <span>失败存盘</span>
+          </button>
+        </div>
+
+        <div class="util-row">
+          <button id="btn-x" class="util-btn" data-key="x" type="button">
+            <span class="key-mark">X</span><span id="label-x">结束</span>
+          </button>
+          <button id="btn-r" class="util-btn" data-key="r" type="button">
+            <span class="key-mark">R</span><span>回起点</span>
+          </button>
+          <button id="btn-q" class="util-btn util-danger" data-key="q" type="button">
+            <span class="key-mark">Q</span><span>退出</span>
+          </button>
+        </div>
+
+        <div class="infer-grid num" aria-label="推理节点指标">
+          <div class="infer-cell">
+            <span class="infer-k">网络 RTT</span>
+            <strong id="m-rtt" class="infer-v">-- ms</strong>
+          </div>
+          <div class="infer-cell">
+            <span class="infer-k">GPU 耗时</span>
+            <strong id="m-gpu" class="infer-v">-- ms</strong>
+          </div>
+          <div class="infer-cell">
+            <span class="infer-k">首步跳变 Δ0</span>
+            <strong id="m-d0" class="infer-v">--°</strong>
+          </div>
+        </div>
+
+        <div class="node-footer num">
+          <span id="node-metrics">30Hz 流式编码 · 200Hz 直接跟随 · 后台异步存盘</span>
+          <span id="cmd-toast" class="cmd-toast" role="status" aria-live="polite">就绪</span>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
